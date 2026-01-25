@@ -23,24 +23,12 @@ class UsersController < ApplicationController
   end
 
   def show
-    @months = (0..5).map { |i| Date.today.beginning_of_month + i.months }
-
-    @workload_data = @months.map do |month|
-      year_month = month.strftime("%Y-%m")
-      {
-        month: month,
-        planned: @user.work_plans.where(year_month: year_month).sum(:planned_hours),
-        actual: @user.actual_hours_for_month(month.year, month.month),
-        available: @user.available_hours(year_month)
-      }
-    end
-
-    @current_projects = @user.projects.active
-    @past_projects = @user.past_projects.completed.limit(5)
+    load_project_workloads
   end
 
   def profile
     @user = current_user
+    load_project_workloads
     render :show
   end
 
@@ -108,5 +96,23 @@ class UsersController < ApplicationController
 
   def new_user_params
     params.require(:user).permit(:name, :email, :password, :password_confirmation, :department_id, :team_id, :is_admin, :is_team_leader, :is_pm)
+  end
+
+  def load_project_workloads
+    current_year_month = Date.today.strftime("%Y-%m")
+    current_month_start = Date.today.beginning_of_month
+    current_month_end = Date.today.end_of_month
+
+    @project_workloads = @user.projects.includes(:work_records).map do |project|
+      planned = @user.work_plans.find_by(project: project, year_month: current_year_month)&.planned_hours || 0
+      actual = @user.work_records.where(project: project, date: current_month_start..current_month_end).sum(:actual_hours)
+      rate = planned > 0 ? (actual.to_f / planned * 100).round(1) : 0
+      {
+        project: project,
+        planned: planned,
+        actual: actual,
+        rate: rate
+      }
+    end
   end
 end

@@ -11,10 +11,10 @@
   <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
     <div class="flex items-start gap-6">
       <div class="w-20 h-20 rounded-full bg-blue-100 flex items-center justify-center">
-        <span class="text-blue-600 font-bold text-2xl"><%= @user.name.first %></span>
+        <span class="text-blue-600 font-bold text-2xl"><%= @user.name&.first || @user.email.first.upcase %></span>
       </div>
       <div class="flex-1">
-        <h2 class="text-2xl font-bold text-slate-800"><%= @user.name %></h2>
+        <h2 class="text-2xl font-bold text-slate-800"><%= @user.name.presence || @user.email %></h2>
         <p class="text-slate-500 mt-1"><%= @user.department_name %> / <%= @user.team_name %></p>
         <div class="flex items-center gap-2 mt-2">
           <% @user.role_names.each do |role_name| %>
@@ -25,56 +25,54 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <!-- 稼働状況 -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-      <h3 class="text-lg font-semibold text-slate-800 mb-4">稼働状況</h3>
-      <div class="space-y-4">
-        <% @workload_data.each do |data| %>
-          <div class="space-y-2">
-            <div class="flex justify-between text-sm">
-              <span class="font-medium text-slate-700"><%= data[:month].strftime('%Y年%m月') %></span>
-              <span class="text-slate-500">予定: <%= data[:planned] %>h / 空き: <%= data[:available] %>h</span>
-            </div>
-            <div class="w-full bg-slate-100 rounded-full h-2.5">
-              <% rate = data[:planned].to_f / 160 * 100 %>
-              <div class="h-2.5 rounded-full <%= rate > 90 ? 'bg-red-500' : rate > 70 ? 'bg-amber-500' : 'bg-blue-600' %>" style="width: <%= [rate, 100].min %>%"></div>
-            </div>
-          </div>
-        <% end %>
-      </div>
-    </div>
-
-    <!-- 担当プロジェクト -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-      <h3 class="text-lg font-semibold text-slate-800 mb-4">担当プロジェクト</h3>
-      <% if @current_projects.any? %>
-        <div class="space-y-3">
-          <% @current_projects.each do |project| %>
-            <%= link_to project, class: "block p-3 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50" do %>
-              <div class="font-medium text-slate-800"><%= project.name %></div>
-              <div class="text-sm text-slate-500 mt-1"><%= project.start_date.strftime('%Y/%m/%d') %> 〜 <%= project.end_date.strftime('%Y/%m/%d') %></div>
+  <!-- 今月の稼働状況 -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <h3 class="text-lg font-semibold text-slate-800 mb-4">今月の稼働状況（<%= Date.today.strftime('%Y年%-m月') %>）</h3>
+    <% if @project_workloads.any? %>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200">
+          <thead class="bg-slate-50">
+            <tr>
+              <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">プロジェクト</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase whitespace-nowrap">計画</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase whitespace-nowrap">実績</th>
+              <th class="px-4 py-3 text-center text-xs font-medium text-slate-500 uppercase whitespace-nowrap">稼働率</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            <% @project_workloads.each do |data| %>
+              <tr>
+                <td class="px-4 py-3 text-sm font-medium text-slate-900">
+                  <%= link_to data[:project].name, project_path(data[:project]) %>
+                </td>
+                <td class="px-6 py-3 text-sm text-slate-900 text-right"><%= data[:planned] %>h</td>
+                <td class="px-6 py-3 text-sm text-slate-900 text-right"><%= data[:actual] %>h</td>
+                <td class="px-4 py-3 text-center">
+                  <div class="inline-flex items-center gap-3">
+                    <div class="bg-slate-200 rounded-full h-2.5 border border-slate-300" style="min-width: 320px;">
+                      <% bar_color = data[:rate] > 100 ? '#ef4444' : data[:rate] >= 80 ? '#22c55e' : data[:rate] >= 50 ? '#3b82f6' : '#f59e0b' %>
+                      <div class="h-2.5 rounded-full" style="width: <%= [data[:rate], 100].min %>%; background-color: <%= bar_color %>;"></div>
+                    </div>
+                    <span class="text-sm w-12 text-right <%= data[:rate] > 100 ? 'text-red-600 font-semibold' : data[:rate] >= 80 ? 'text-green-600' : 'text-slate-600' %>">
+                      <%= data[:rate] %>%
+                    </span>
+                  </div>
+                </td>
+              </tr>
             <% end %>
-          <% end %>
-        </div>
-      <% else %>
-        <p class="text-slate-500 text-sm">担当プロジェクトがありません</p>
-      <% end %>
-    </div>
-  </div>
-
-  <!-- 過去の参加プロジェクト -->
-  <% if @past_projects.any? %>
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-      <h3 class="text-lg font-semibold text-slate-800 mb-4">過去の参加プロジェクト</h3>
-      <div class="space-y-2">
-        <% @past_projects.each do |project| %>
-          <%= link_to project, class: "block p-3 rounded-lg border border-slate-200 hover:border-blue-300" do %>
-            <div class="font-medium text-slate-800"><%= project.name %></div>
-            <div class="text-sm text-slate-500"><%= project.client_name %></div>
-          <% end %>
-        <% end %>
+          </tbody>
+          <tfoot class="bg-slate-50">
+            <tr>
+              <td class="px-4 py-3 text-sm font-semibold text-slate-800">合計</td>
+              <td class="px-6 py-3 text-sm font-semibold text-slate-800 text-right"><%= @project_workloads.sum { |d| d[:planned] } %>h</td>
+              <td class="px-6 py-3 text-sm font-semibold text-slate-800 text-right"><%= @project_workloads.sum { |d| d[:actual] } %>h</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
-    </div>
-  <% end %>
+    <% else %>
+      <p class="text-slate-500 text-sm">アサインされているプロジェクトがありません</p>
+    <% end %>
+  </div>
 </div>
