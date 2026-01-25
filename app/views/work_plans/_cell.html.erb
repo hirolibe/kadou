@@ -4,7 +4,7 @@
       <%= f.hidden_field :user_id, value: user.id %>
       <%= f.hidden_field :project_id, value: project_id %>
       <%= f.hidden_field :year_month, value: year_month %>
-      <%= f.number_field :planned_hours, value: hours > 0 ? hours : nil, min: 0, max: 999, class: "w-14 text-center text-sm border rounded px-1 py-0.5 #{local_assigns[:error] ? 'border-red-500' : 'border-slate-300'} focus:outline-none focus:border-blue-500", placeholder: "-", onchange: "this.form.requestSubmit()", data: { work_plan_cell_target: "input" } %>
+      <%= f.number_field :planned_hours, value: hours > 0 ? hours : nil, min: 0, max: 999, autofocus: local_assigns[:autofocus], class: "w-14 text-center text-sm border rounded px-1 py-0.5 #{local_assigns[:error] ? 'border-red-500' : 'border-slate-300'} focus:outline-none focus:border-blue-500", placeholder: "-", onchange: "this.form.requestSubmit()", data: { work_plan_cell_target: "input", action: "keydown->work-plan-cell#submitOnEnter" } %>
       <span class="text-sm text-slate-500 ml-0.5">h</span>
     <% end %>
   <% else %>

@@ -42,7 +42,7 @@ class WorkPlansController < ApplicationController
         end
       rescue ActiveRecord::RecordInvalid
         respond_to do |format|
-          format.turbo_stream { render turbo_stream: turbo_stream.replace(dom_id_for_cell, partial: "work_plans/cell", locals: { hours: @work_plan.planned_hours_was || 0, user: @user, project_id: params[:project_id], year_month: params[:year_month], editable: true, error: true }) }
+          format.turbo_stream { render turbo_stream: turbo_stream.replace(dom_id_for_cell, partial: "work_plans/cell", locals: { hours: @work_plan.planned_hours_was || 0, user: @user, project_id: params[:project_id], year_month: params[:year_month], editable: true, error: true, autofocus: true }) }
           format.html { redirect_back fallback_location: team_path(@user.team), alert: @work_plan.errors.full_messages.join(", ") }
         end
       end
@@ -113,7 +113,7 @@ class WorkPlansController < ApplicationController
     available = 160 - total_hours
 
     [
-      turbo_stream.replace(dom_id_for_cell, partial: "work_plans/cell", locals: { hours: hours, user: @user, project_id: params[:project_id], year_month: params[:year_month], editable: true }),
+      turbo_stream.replace(dom_id_for_cell, partial: "work_plans/cell", locals: { hours: hours, user: @user, project_id: params[:project_id], year_month: params[:year_month], editable: true, autofocus: true }),
       turbo_stream.replace("member_summary_#{@user.id}_#{params[:year_month].gsub('-', '_')}", partial: "work_plans/member_summary", locals: { user: @user, year_month: params[:year_month], total_hours: total_hours, available: available })
     ]
   end
