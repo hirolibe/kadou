@@ -1,9 +1,8 @@
 <td id="member_summary_<%= user.id %>_<%= year_month.gsub('-', '_') %>" class="px-6 py-3 text-center">
-  <% utilization = (total_hours.to_f / 160 * 100).round %>
-  <p class="text-sm <%= utilization > 100 ? 'text-red-600' : utilization > 80 ? 'text-amber-600' : 'text-slate-800' %>">
+  <p class="text-sm text-slate-800">
     稼働：<span class="font-bold"><%= total_hours %>h</span>
   </p>
-  <p class="text-sm <%= available < 0 ? 'text-red-500' : 'text-slate-500' %>">
+  <p class="text-sm text-slate-500">
     空き：<span class="font-bold"><%= available %>h</span>
   </p>
 </td>

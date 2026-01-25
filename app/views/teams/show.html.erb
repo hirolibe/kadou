@@ -56,12 +56,11 @@
                 <% @months.each_with_index do |month, idx| %>
                   <% total_hours = member_data[:monthly_totals][idx] %>
                   <% available = 160 - total_hours %>
-                  <% utilization = (total_hours.to_f / 160 * 100).round %>
                   <td id="member_summary_<%= member.id %>_<%= month.strftime('%Y_%m') %>" class="px-6 py-3 text-center">
                     <p class="text-sm text-slate-800">
                       稼働：<span class="font-bold"><%= total_hours %>h</span>
                     </p>
-                    <p class="text-sm <%= available < 0 ? 'text-red-500' : 'text-slate-500' %>">
+                    <p class="text-sm text-slate-500">
                       空き：<span class="font-bold"><%= available %>h</span>
                     </p>
                   </td>
