@@ -1,0 +1,13 @@
+<%
+  page_titles = { "projects" => "プロジェクト管理", "users" => "エンジニア管理", "teams" => "チーム管理" }
+  content_for :page_title, page_titles[@tab] || "プロジェクト管理"
+%>
+
+<% case @tab %>
+<% when "projects" %>
+  <%= render "admin/projects_tab" %>
+<% when "users" %>
+  <%= render "admin/users_tab" %>
+<% when "teams" %>
+  <%= render "admin/teams_tab" %>
+<% end %>

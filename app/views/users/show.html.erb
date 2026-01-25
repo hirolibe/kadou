@@ -1,0 +1,80 @@
+<% content_for :page_title, "エンジニア詳細" %>
+
+<div class="space-y-6">
+  <div>
+    <%= link_to users_path, class: "text-sm text-slate-500 hover:text-slate-700" do %>
+      ← エンジニア一覧に戻る
+    <% end %>
+  </div>
+
+  <!-- プロフィールヘッダー -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div class="flex items-start gap-6">
+      <div class="w-20 h-20 rounded-full bg-blue-100 flex items-center justify-center">
+        <span class="text-blue-600 font-bold text-2xl"><%= @user.name.first %></span>
+      </div>
+      <div class="flex-1">
+        <h2 class="text-2xl font-bold text-slate-800"><%= @user.name %></h2>
+        <p class="text-slate-500 mt-1"><%= @user.department_name %> / <%= @user.team_name %></p>
+        <div class="flex items-center gap-2 mt-2">
+          <% @user.role_names.each do |role_name| %>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium <%= @user.role_badge_class %>"><%= role_name %></span>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- 稼働状況 -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h3 class="text-lg font-semibold text-slate-800 mb-4">稼働状況</h3>
+      <div class="space-y-4">
+        <% @workload_data.each do |data| %>
+          <div class="space-y-2">
+            <div class="flex justify-between text-sm">
+              <span class="font-medium text-slate-700"><%= data[:month].strftime('%Y年%m月') %></span>
+              <span class="text-slate-500">予定: <%= data[:planned] %>h / 空き: <%= data[:available] %>h</span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-2.5">
+              <% rate = data[:planned].to_f / 160 * 100 %>
+              <div class="h-2.5 rounded-full <%= rate > 90 ? 'bg-red-500' : rate > 70 ? 'bg-amber-500' : 'bg-blue-600' %>" style="width: <%= [rate, 100].min %>%"></div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <!-- 担当プロジェクト -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h3 class="text-lg font-semibold text-slate-800 mb-4">担当プロジェクト</h3>
+      <% if @current_projects.any? %>
+        <div class="space-y-3">
+          <% @current_projects.each do |project| %>
+            <%= link_to project, class: "block p-3 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50" do %>
+              <div class="font-medium text-slate-800"><%= project.name %></div>
+              <div class="text-sm text-slate-500 mt-1"><%= project.start_date.strftime('%Y/%m/%d') %> 〜 <%= project.end_date.strftime('%Y/%m/%d') %></div>
+            <% end %>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="text-slate-500 text-sm">担当プロジェクトがありません</p>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- 過去の参加プロジェクト -->
+  <% if @past_projects.any? %>
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h3 class="text-lg font-semibold text-slate-800 mb-4">過去の参加プロジェクト</h3>
+      <div class="space-y-2">
+        <% @past_projects.each do |project| %>
+          <%= link_to project, class: "block p-3 rounded-lg border border-slate-200 hover:border-blue-300" do %>
+            <div class="font-medium text-slate-800"><%= project.name %></div>
+            <div class="text-sm text-slate-500"><%= project.client_name %></div>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

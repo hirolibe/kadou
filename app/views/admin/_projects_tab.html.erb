@@ -1,0 +1,43 @@
+<div class="flex justify-end mb-4">
+  <%= link_to new_project_path(from: "admin"), class: "px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700" do %>
+    + 新規追加
+  <% end %>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm border border-slate-200">
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200">
+      <thead class="bg-slate-50">
+        <tr>
+          <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">プロジェクト名</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">クライアント</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">PM</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">期間</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider w-36"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200">
+        <% @projects.each do |project| %>
+          <tr class="hover:bg-slate-50">
+            <td class="px-6 py-4 text-sm font-medium text-slate-900"><%= project.name %></td>
+            <td class="px-6 py-4 text-sm text-slate-900"><%= project.client_name %></td>
+            <td class="px-6 py-4 text-sm text-slate-900"><%= project.pm&.name %></td>
+            <td class="px-6 py-4 text-sm text-slate-900">
+              <%= project.start_date.strftime('%Y/%m/%d') %> 〜 <%= project.end_date.strftime('%Y/%m/%d') %>
+            </td>
+            <td class="px-4 py-4">
+              <div class="flex justify-end gap-2 whitespace-nowrap">
+                <%= link_to "編集", edit_project_path(project, from: "admin"), class: "px-4 py-2 font-medium rounded-lg cursor-pointer", style: "background-color: #dbeafe; color: #1d4ed8;", onmouseover: "this.style.backgroundColor='#bfdbfe'", onmouseout: "this.style.backgroundColor='#dbeafe'" %>
+                <%= button_to project_path(project), method: :delete, form: { class: "inline-block" }, class: "px-4 py-2 font-medium rounded-lg cursor-pointer", style: "background-color: #fee2e2; color: #b91c1c;", onmouseover: "this.style.backgroundColor='#fecaca'", onmouseout: "this.style.backgroundColor='#fee2e2'", data: { turbo_confirm: "#{project.name}を削除しますか？" } do %>
+                  削除
+                <% end %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%= render 'shared/pagination', pagy: @pagy %>

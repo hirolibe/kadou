@@ -1,0 +1,89 @@
+<% content_for :page_title, "アサイン申請詳細" %>
+
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <%= link_to allocation_requests_path, class: "text-sm text-slate-500 hover:text-slate-700" do %>
+      ← アサイン申請一覧に戻る
+    <% end %>
+    <% if @allocation_request.requester_id == current_user.id && @allocation_request.pending? %>
+      <%= link_to edit_allocation_request_path(@allocation_request), class: "px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700" do %>
+        編集
+      <% end %>
+    <% elsif can?(:approve, @allocation_request) && @allocation_request.pending? %>
+      <div class="flex items-center gap-2">
+        <%= button_to approve_allocation_request_path(@allocation_request), method: :patch, class: "px-4 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700" do %>
+          承認
+        <% end %>
+        <%= button_to reject_allocation_request_path(@allocation_request), method: :patch, class: "px-4 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700" do %>
+          却下
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- 申請概要 -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div class="flex items-start justify-between mb-4">
+      <h2 class="text-xl font-bold text-slate-800"><%= @allocation_request.project.name %></h2>
+      <% case @allocation_request.status %>
+      <% when "pending" %>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800">承認待ち</span>
+      <% when "approved" %>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">承認済み</span>
+      <% when "rejected" %>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">却下</span>
+      <% end %>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div>
+        <p class="text-sm text-slate-500">申請者</p>
+        <p class="font-medium text-slate-800"><%= @allocation_request.requester.name %></p>
+      </div>
+      <div>
+        <p class="text-sm text-slate-500">期間</p>
+        <p class="font-medium text-slate-800">
+          <% if @allocation_request.start_date && @allocation_request.end_date %>
+            <%= @allocation_request.start_date.strftime('%Y/%m/%d') %> 〜 <%= @allocation_request.end_date.strftime('%Y/%m/%d') %>
+          <% else %>
+            未設定
+          <% end %>
+        </p>
+      </div>
+      <div>
+        <p class="text-sm text-slate-500">稼働時間</p>
+        <p class="font-medium text-slate-800"><%= @allocation_request.required_hours %>時間</p>
+      </div>
+    </div>
+
+    <% if @allocation_request.notes.present? %>
+      <div class="mt-4 pt-4 border-t border-slate-200">
+        <p class="text-sm text-slate-500 mb-1">備考</p>
+        <p class="text-slate-800 whitespace-pre-wrap"><%= @allocation_request.notes %></p>
+      </div>
+    <% end %>
+
+  </div>
+
+  <!-- チャット -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h3 class="text-lg font-semibold text-slate-800 mb-4">チャット</h3>
+
+      <div id="chat_messages" class="space-y-4 max-h-96 overflow-y-auto mb-4" data-controller="chat-scroll">
+        <% if @chat_messages.any? %>
+          <% @chat_messages.each do |message| %>
+            <%= render partial: "chat_messages/message", locals: { message: message } %>
+          <% end %>
+        <% else %>
+          <p id="no_messages" class="text-slate-500 text-sm text-center">メッセージはありません</p>
+        <% end %>
+      </div>
+
+      <%= turbo_frame_tag "new_chat_message" do %>
+        <%= form_with model: @new_message, url: allocation_request_chat_messages_path(@allocation_request), class: "flex gap-2" do |f| %>
+          <%= f.text_field :message, placeholder: "メッセージを入力...", class: "flex-1 rounded border border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" %>
+          <%= f.submit '送信', class: 'px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 cursor-pointer' %>
+        <% end %>
+      <% end %>
+  </div>
+</div>

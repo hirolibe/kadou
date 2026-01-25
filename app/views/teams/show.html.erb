@@ -1,0 +1,153 @@
+<% content_for :page_title, @team == current_user.team ? "マイチーム" : "チーム詳細" %>
+
+<div class="space-y-6">
+  <% if @team != current_user.team %>
+    <div>
+      <%= link_to company_resources_path, class: "text-sm" do %>
+        &larr; チーム一覧に戻る
+      <% end %>
+    </div>
+  <% end %>
+
+  <!-- チーム概要 -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div>
+      <h2 class="text-2xl font-bold text-slate-800"><%= @team.name %></h2>
+      <p class="text-slate-500 mt-1"><%= @team.department.name %></p>
+      <% if @team.leader %>
+        <p class="text-sm text-slate-500 mt-2">チームリーダー: <%= @team.leader.name.presence || @team.leader.email %></p>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- メンバー別リソース一覧 -->
+  <% if @member_project_data&.any? %>
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200">
+      <div class="overflow-x-auto">
+        <table class="min-w-full">
+          <thead class="bg-slate-50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider min-w-72">メンバー / プロジェクト</th>
+              <% @months.each do |month| %>
+                <th class="px-6 py-3 text-center text-xs font-medium text-slate-500 uppercase tracking-wider max-w-32">
+                  <%= month.strftime('%Y/%m') %>
+                </th>
+              <% end %>
+              <% if @can_manage_members %>
+                <th class="px-4 py-3 text-center text-xs font-medium text-slate-500 uppercase tracking-wider min-w-40"></th>
+              <% end %>
+            </tr>
+          </thead>
+          <% @member_project_data.each do |member_data| %>
+            <% member = member_data[:member] %>
+            <% assigned_project_ids = member_data[:projects].map { |pd| pd[:project].id } %>
+            <% unassigned_projects = @can_manage_members ? @available_projects.reject { |p| assigned_project_ids.include?(p.id) } : [] %>
+            <tbody data-controller="inline-assignment" data-inline-assignment-member-id-value="<%= member.id %>">
+              <!-- メンバー合計行 -->
+              <tr class="bg-slate-100" style="border-top: 2px solid #cbd5e1;">
+                <td class="px-6 py-3">
+                  <%= link_to profile_user_path(member), class: "flex items-center no-underline" do %>
+                    <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center mr-3">
+                      <span class="text-blue-600 font-medium text-sm"><%= member.name&.first || member.email.first.upcase %></span>
+                    </div>
+                    <span class="font-semibold text-slate-800 underline hover:no-underline"><%= member.name.presence || member.email %></span>
+                  <% end %>
+                </td>
+                <% @months.each_with_index do |month, idx| %>
+                  <% total_hours = member_data[:monthly_totals][idx] %>
+                  <% available = 160 - total_hours %>
+                  <% utilization = (total_hours.to_f / 160 * 100).round %>
+                  <td id="member_summary_<%= member.id %>_<%= month.strftime('%Y_%m') %>" class="px-6 py-3 text-center">
+                    <p class="text-sm text-slate-800">
+                      稼働：<span class="font-bold"><%= total_hours %>h</span>
+                    </p>
+                    <p class="text-sm <%= available < 0 ? 'text-red-500' : 'text-slate-500' %>">
+                      空き：<span class="font-bold"><%= available %>h</span>
+                    </p>
+                  </td>
+                <% end %>
+                <% if @can_manage_members %>
+                  <td class="px-4 py-3 text-center">
+                    <% if unassigned_projects.any? %>
+                      <button type="button" data-action="inline-assignment#add"
+                              class="px-4 py-2 font-medium rounded-lg cursor-pointer"
+                              style="background-color: #bbf7d0; color: #15803d;"
+                              onmouseover="this.style.backgroundColor='#86efac'"
+                              onmouseout="this.style.backgroundColor='#bbf7d0'">
+                        アサイン
+                      </button>
+                    <% end %>
+                  </td>
+                <% end %>
+              </tr>
+              <!-- プロジェクト別内訳行 -->
+              <% member_data[:projects].each do |project_data| %>
+                <tr class="hover:bg-slate-50 bg-white" data-inline-assignment-target="projectRow">
+                  <td class="px-6 py-2 pl-14">
+                    <%= link_to project_data[:project].name, project_path(project_data[:project]), class: "text-sm" %>
+                  </td>
+                  <% @months.each_with_index do |month, idx| %>
+                    <td class="px-6 py-2 text-center">
+                      <%= render "work_plans/cell",
+                                 user: member,
+                                 project_id: project_data[:project].id,
+                                 year_month: month.strftime("%Y-%m"),
+                                 hours: project_data[:monthly_plans][idx],
+                                 editable: @can_manage_members %>
+                    </td>
+                  <% end %>
+                  <% if @can_manage_members %>
+                    <td class="px-4 py-2"></td>
+                  <% end %>
+                </tr>
+              <% end %>
+              <% if member_data[:projects].empty? && !@can_manage_members %>
+                <tr class="bg-white">
+                  <td colspan="<%= @months.size + 1 %>" class="px-6 py-2 pl-14 text-sm text-slate-400">
+                    稼働計画なし
+                  </td>
+                </tr>
+              <% end %>
+              <% if @can_manage_members && unassigned_projects.any? %>
+                <template data-inline-assignment-target="template">
+                  <tr class="hover:bg-slate-50 bg-white" data-inline-assignment-target="newRow">
+                    <td class="px-6 py-2 pl-14">
+                      <%= form_with url: assign_project_team_member_path(member), method: :post, class: "flex items-center gap-2", data: { inline_assignment_target: "form" } do |f| %>
+                        <%= f.hidden_field :year_month, value: Date.today.strftime('%Y-%m') %>
+                        <%= f.hidden_field :planned_hours, value: 0 %>
+                        <%= f.hidden_field :redirect_to, value: team_path(@team) %>
+                        <%= f.select :project_id,
+                            options_for_select(unassigned_projects.map { |p| ["#{p.name} (#{p.client_name})", p.id] }),
+                            { prompt: "プロジェクトを選択..." },
+                            { class: "text-sm rounded border border-slate-300 py-1 pr-8 focus:border-blue-500 focus:ring-blue-500 max-w-48",
+                              data: { action: "change->inline-assignment#projectSelected" } } %>
+                      <% end %>
+                    </td>
+                    <% @months.each do |month| %>
+                      <td class="px-6 py-2 text-center">
+                        <span class="text-sm text-slate-300">-</span>
+                      </td>
+                    <% end %>
+                    <td class="px-4 py-2 text-center">
+                      <button type="button" data-action="inline-assignment#cancel"
+                              class="px-3 py-1 text-sm text-slate-700 font-medium rounded cursor-pointer"
+                              style="background-color: #e2e8f0;"
+                              onmouseover="this.style.backgroundColor='#cbd5e1'"
+                              onmouseout="this.style.backgroundColor='#e2e8f0'">
+                        キャンセル
+                      </button>
+                    </td>
+                  </tr>
+                </template>
+              <% end %>
+            </tbody>
+          <% end %>
+        </table>
+      </div>
+    </div>
+  <% else %>
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 text-center text-slate-500">
+      メンバーがいません。
+    </div>
+  <% end %>
+</div>

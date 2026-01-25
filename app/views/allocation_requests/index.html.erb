@@ -1,0 +1,122 @@
+<% content_for :page_title, @view_mode == 'approvals' ? "アサイン承認" : "アサイン申請" %>
+
+<div class="space-y-6">
+  <% if @view_mode == 'approvals' %>
+    <!-- TL向け: 承認待ち申請一覧 -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h3 class="text-lg font-semibold text-slate-800 mb-4">処理待ち（<%= @pending_requests.count %>件）</h3>
+      <% if @pending_requests.any? %>
+        <div class="space-y-4">
+          <% @pending_requests.each do |request| %>
+            <div class="p-4 rounded-lg border border-slate-200 hover:border-blue-300">
+              <div class="flex items-start justify-between">
+                <div>
+                  <%= link_to request, class: "block" do %>
+                    <h4 class="font-medium text-slate-800"><%= request.project.name %></h4>
+                    <p class="text-sm text-slate-500 mt-1">
+                      申請者: <%= request.requester.name %> /
+                      タイプ: <%= request.type_label %> /
+                      対象: <%= request.target_name %>
+                    </p>
+                    <p class="text-sm text-slate-500">必要工数: <%= request.required_hours %>時間</p>
+                  <% end %>
+                </div>
+                <% if can?(:approve, request) %>
+                  <% if request.decided_by?(current_user) %>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-slate-100 text-slate-600">判断済み</span>
+                  <% else %>
+                    <div class="flex items-center gap-2">
+                      <%= button_to approve_allocation_request_path(request), method: :patch, class: "px-3 py-1 bg-green-600 text-white text-sm font-medium rounded hover:bg-green-700" do %>
+                        承認
+                      <% end %>
+                      <%= button_to reject_allocation_request_path(request), method: :patch, class: "px-3 py-1 bg-red-600 text-white text-sm font-medium rounded hover:bg-red-700" do %>
+                        却下
+                      <% end %>
+                    </div>
+                  <% end %>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="text-slate-500 text-sm">処理待ちの申請はありません</p>
+      <% end %>
+    </div>
+
+    <!-- TL向け: 処理済み申請一覧 -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h3 class="text-lg font-semibold text-slate-800 mb-4">処理済み（<%= @processed_requests.count %>件）</h3>
+      <% if @processed_requests.any? %>
+        <div class="space-y-4">
+          <% @processed_requests.each do |request| %>
+            <div class="p-4 rounded-lg border border-slate-200 hover:border-blue-300">
+              <div class="flex items-start justify-between">
+                <div>
+                  <%= link_to request, class: "block" do %>
+                    <h4 class="font-medium text-slate-800"><%= request.project.name %></h4>
+                    <p class="text-sm text-slate-500 mt-1">
+                      申請者: <%= request.requester.name %> /
+                      タイプ: <%= request.type_label %> /
+                      対象: <%= request.target_name %>
+                    </p>
+                    <p class="text-sm text-slate-500">必要工数: <%= request.required_hours %>時間</p>
+                  <% end %>
+                </div>
+                <% if request.approved? %>
+                  <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">承認</span>
+                <% elsif request.rejected? %>
+                  <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">却下</span>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="text-slate-500 text-sm">処理済みの申請はありません</p>
+      <% end %>
+    </div>
+
+  <% else %>
+    <!-- PM向け: 自分の申請一覧 -->
+    <div class="flex justify-end">
+      <%= link_to new_allocation_request_path, class: "px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700" do %>
+        + 新規申請
+      <% end %>
+    </div>
+
+    <!-- 自分の申請 -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h3 class="text-lg font-semibold text-slate-800 mb-4">申請中（<%= @my_requests.count %>件）</h3>
+      <% if @my_requests.any? %>
+        <div class="space-y-4">
+          <% @my_requests.each do |request| %>
+            <div class="p-4 rounded-lg border border-slate-200 hover:border-blue-300">
+              <div class="flex items-start justify-between">
+                <div>
+                  <%= link_to request, class: "block" do %>
+                    <h4 class="font-medium text-slate-800"><%= request.project.name %></h4>
+                    <p class="text-sm text-slate-500 mt-1">
+                      タイプ: <%= request.type_label %> /
+                      対象: <%= request.target_name %> /
+                      必要工数: <%= request.required_hours %>時間
+                    </p>
+                  <% end %>
+                </div>
+                <% if request.pending? %>
+                  <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800">承認待ち</span>
+                <% elsif request.approved? %>
+                  <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">承認済み</span>
+                <% elsif request.rejected? %>
+                  <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">却下</span>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="text-slate-500 text-sm">申請はありません</p>
+      <% end %>
+    </div>
+  <% end %>
+</div>

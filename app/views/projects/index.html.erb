@@ -1,0 +1,72 @@
+<% content_for :page_title, "プロジェクト一覧" %>
+
+<div class="space-y-6">
+  <!-- フィルター -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+    <%= form_with url: projects_path, method: :get, class: "flex items-end gap-4 flex-wrap" do |f| %>
+      <div class="flex-1 min-w-48">
+        <%= f.label :query, '検索', class: 'block text-sm font-medium text-slate-700 mb-1' %>
+        <%= f.text_field :query, value: params[:query], placeholder: 'プロジェクト名・クライアント名...', class: 'w-full rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 py-1' %>
+      </div>
+      <div class="w-40">
+        <%= f.label :status, 'ステータス', class: 'block text-sm font-medium text-slate-700 mb-1' %>
+        <%= f.select :status, [['すべて', ''], ['進行中', 'active'], ['完了', 'completed']], { selected: params[:status] }, { class: 'w-full rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 py-1' } %>
+      </div>
+      <div class="flex gap-2">
+        <%= f.submit '検索', class: 'px-4 py-2 text-white font-medium rounded-lg cursor-pointer', style: 'background-color: #64748b;', onmouseover: 'this.style.backgroundColor="#475569"', onmouseout: 'this.style.backgroundColor="#64748b"' %>
+        <%= link_to 'クリア', projects_path, class: 'px-4 py-2 text-slate-700 font-medium rounded-lg cursor-pointer', style: 'background-color: #e2e8f0;', onmouseover: 'this.style.backgroundColor="#cbd5e1"', onmouseout: 'this.style.backgroundColor="#e2e8f0"' %>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- プロジェクト一覧 -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200">
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200">
+        <thead class="bg-slate-50">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">プロジェクト名</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">クライアント</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">ステータス</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">期間</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">PM</th>
+            <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">メンバー</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          <% @projects.each do |project| %>
+            <tr class="hover:bg-slate-50">
+              <td class="px-6 py-4">
+                <%= link_to project.name, project, class: "text-sm font-medium" %>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-900">
+                <%= project.client_name %>
+              </td>
+              <td class="px-6 py-4">
+                <% case project.status %>
+                <% when :active %>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">進行中</span>
+                <% when :upcoming %>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">予定</span>
+                <% when :completed %>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800">完了</span>
+                <% end %>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-900">
+                <%= project.start_date.strftime('%Y/%m/%d') %> 〜 <%= project.end_date.strftime('%Y/%m/%d') %>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-900">
+                <%= project.pm.name %>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-900 text-right">
+                <%= project.members.count %>名
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <%= render 'shared/pagination', pagy: @pagy %>
+</div>

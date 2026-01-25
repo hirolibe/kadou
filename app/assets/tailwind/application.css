@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@layer base {
+  a {
+    color: black;
+    text-decoration: underline;
+  }
+  a:hover {
+    text-decoration: none;
+  }
+  /* ボタン風・ナビゲーション風リンクは下線なし */
+  a.rounded-lg,
+  a.block,
+  a.no-underline {
+    text-decoration: none;
+  }
+}

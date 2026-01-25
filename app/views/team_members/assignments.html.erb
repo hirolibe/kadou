@@ -1,0 +1,161 @@
+<% content_for :page_title, "#{@member.name.presence || @member.email} - プロジェクトアサイン" %>
+
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <%= link_to team_members_path, class: "text-sm text-slate-500 hover:text-slate-700" do %>
+      &larr; チームメンバー一覧に戻る
+    <% end %>
+  </div>
+
+  <!-- メンバー情報 -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center">
+        <div class="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mr-4">
+          <span class="text-blue-600 font-bold text-2xl"><%= @member.name&.first || @member.email.first.upcase %></span>
+        </div>
+        <div>
+          <h2 class="text-2xl font-bold text-slate-800"><%= @member.name.presence || @member.email %></h2>
+          <p class="text-slate-500"><%= @member.email %></p>
+          <div class="flex items-center gap-2 mt-1">
+            <% @member.role_names.each do |role_name| %>
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium <%= @member.role_badge_class %>"><%= role_name %></span>
+            <% end %>
+          </div>
+        </div>
+      </div>
+      <%= link_to team_member_path(@member), class: "text-sm text-blue-600 hover:text-blue-800" do %>
+        工数詳細を見る &rarr;
+      <% end %>
+    </div>
+  </div>
+
+  <!-- 新規プロジェクトアサインフォーム -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <h3 class="text-lg font-semibold text-slate-800 mb-4">新規プロジェクトアサイン</h3>
+    <%= form_with url: assign_project_team_member_path(@member), method: :post, class: "flex items-end gap-4 flex-wrap" do |f| %>
+      <div class="flex-1 min-w-64">
+        <%= f.label :project_id, "プロジェクト", class: "block text-sm font-medium text-slate-700 mb-1" %>
+        <%= f.select :project_id,
+            options_for_select(@all_projects.map { |p| ["#{p.name} (#{p.client_name})", p.id] }),
+            { prompt: "プロジェクトを選択..." },
+            class: "w-full rounded border border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" %>
+      </div>
+      <div class="w-40">
+        <%= f.label :year_month, "対象月", class: "block text-sm font-medium text-slate-700 mb-1" %>
+        <%= f.month_field :year_month,
+            value: Date.today.strftime('%Y-%m'),
+            min: Date.today.beginning_of_month.strftime('%Y-%m'),
+            max: (Date.today.beginning_of_month + 11.months).strftime('%Y-%m'),
+            class: "w-full rounded border border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" %>
+      </div>
+      <div class="w-28">
+        <%= f.label :planned_hours, "稼働時間", class: "block text-sm font-medium text-slate-700 mb-1" %>
+        <div class="relative">
+          <%= f.number_field :planned_hours, value: 40, min: 0, max: 200, step: 5, class: "w-full rounded border border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 pr-8" %>
+          <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm">h</span>
+        </div>
+      </div>
+      <%= f.submit "追加", class: "px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 cursor-pointer" %>
+    <% end %>
+  </div>
+
+  <!-- 現在の稼働計画一覧 -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200">
+    <div class="px-6 py-4 border-b border-slate-200">
+      <h3 class="text-lg font-semibold text-slate-800">稼働計画一覧（<%= @work_plans.count %>件）</h3>
+    </div>
+
+    <% if @work_plans.any? %>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200">
+          <thead class="bg-slate-50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">プロジェクト</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">クライアント</th>
+              <th class="px-6 py-3 text-center text-xs font-medium text-slate-500 uppercase tracking-wider">対象月</th>
+              <th class="px-6 py-3 text-center text-xs font-medium text-slate-500 uppercase tracking-wider">稼働時間</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">操作</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            <% @work_plans.each do |wp| %>
+              <tr class="hover:bg-slate-50">
+                <td class="px-6 py-4">
+                  <%= link_to wp.project.name, project_path(wp.project), class: "text-blue-600 hover:text-blue-800 font-medium" %>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-900">
+                  <%= wp.project.client_name %>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-900 text-center">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                    <%= Date.parse("#{wp.year_month}-01").strftime('%Y年%m月') %>
+                  </span>
+                </td>
+                <td class="px-6 py-4 text-center">
+                  <%= form_with url: update_assignment_team_member_path(@member, work_plan_id: wp.id), method: :patch, class: "inline-flex items-center gap-2" do |f| %>
+                    <div class="relative">
+                      <%= f.number_field :planned_hours, value: wp.planned_hours, min: 0, max: 200, step: 5, class: "w-20 rounded border border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-center text-sm pr-6" %>
+                      <span class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">h</span>
+                    </div>
+                    <%= f.submit "更新", class: "px-3 py-1.5 text-xs font-medium rounded-lg cursor-pointer", style: "background-color: #dbeafe; color: #1d4ed8;", onmouseover: "this.style.backgroundColor='#bfdbfe'", onmouseout: "this.style.backgroundColor='#dbeafe'" %>
+                  <% end %>
+                </td>
+                <td class="px-6 py-4 text-right">
+                  <%= button_to remove_assignment_team_member_path(@member, work_plan_id: wp.id),
+                      method: :delete,
+                      class: "px-3 py-1.5 text-xs font-medium rounded-lg cursor-pointer",
+                      style: "background-color: #fee2e2; color: #b91c1c;",
+                      onmouseover: "this.style.backgroundColor='#fecaca'",
+                      onmouseout: "this.style.backgroundColor='#fee2e2'",
+                      data: { turbo_confirm: "#{wp.project.name}の#{wp.year_month}のアサインを削除しますか？" } do %>
+                    削除
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 月別サマリー（今後6ヶ月） -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200">
+        <h4 class="text-sm font-medium text-slate-700 mb-3">月別稼働時間サマリー（今後6ヶ月）</h4>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+          <% @months.first(6).each do |month| %>
+            <% month_plans = @work_plans.select { |wp| wp.year_month == month } %>
+            <% month_total = month_plans.sum(&:planned_hours) %>
+            <% rate = (month_total / 160.0 * 100).round(1) %>
+            <div class="bg-white rounded-lg border border-slate-200 p-3">
+              <div class="text-xs text-slate-500 mb-1"><%= Date.parse("#{month}-01").strftime('%Y年%m月') %></div>
+              <div class="text-lg font-bold <%= rate > 100 ? 'text-red-600' : rate > 80 ? 'text-amber-600' : 'text-slate-800' %>">
+                <%= month_total %>h
+              </div>
+              <div class="mt-1 w-full bg-slate-200 rounded-full h-1.5">
+                <div class="h-1.5 rounded-full <%= rate > 100 ? 'bg-red-500' : rate > 80 ? 'bg-amber-500' : 'bg-blue-600' %>" style="width: <%= [rate, 100].min %>%"></div>
+              </div>
+              <div class="text-xs text-slate-400 mt-1"><%= rate %>%</div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% else %>
+      <div class="p-6 text-center text-slate-500">
+        稼働計画がありません。上のフォームからプロジェクトアサインを追加してください。
+      </div>
+    <% end %>
+  </div>
+
+  <% if @all_projects.empty? && @work_plans.empty? %>
+    <div class="bg-amber-50 border border-amber-200 rounded-lg p-4">
+      <div class="flex">
+        <svg class="w-5 h-5 text-amber-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+        <p class="text-sm text-amber-800">
+          アサイン可能なアクティブなプロジェクトがありません。<%= link_to "プロジェクトを作成", new_project_path, class: "underline" %>してください。
+        </p>
+      </div>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,98 @@
+<% content_for :page_title, "プロジェクト詳細" %>
+
+<div class="space-y-6">
+  <div>
+    <%= link_to projects_path, class: "text-sm text-slate-500 hover:text-slate-700" do %>
+      ← プロジェクト一覧に戻る
+    <% end %>
+  </div>
+
+  <!-- プロジェクト概要 -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div class="flex items-start justify-between mb-6">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-800"><%= @project.name %></h2>
+        <p class="text-slate-500 mt-1"><%= @project.client_name %></p>
+      </div>
+      <% case @project.status %>
+      <% when :active %>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">進行中</span>
+      <% when :upcoming %>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">予定</span>
+      <% when :completed %>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-slate-100 text-slate-800">完了</span>
+      <% end %>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-6">
+      <div>
+        <p class="text-sm text-slate-500">PM</p>
+        <p class="font-medium text-slate-800"><%= @project.pm.name %></p>
+      </div>
+      <div>
+        <p class="text-sm text-slate-500">期間</p>
+        <p class="font-medium text-slate-800"><%= @project.start_date.strftime('%Y/%m/%d') %> 〜 <%= @project.end_date.strftime('%Y/%m/%d') %></p>
+      </div>
+      <div>
+        <p class="text-sm text-slate-500">総工数</p>
+        <p class="font-medium text-slate-800"><%= @project.total_hours %>時間</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- メンバー -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-semibold text-slate-800">メンバー（<%= @members.count %>名）</h3>
+    </div>
+    <% if @members.any? %>
+      <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+        <% @members.each do |member| %>
+          <%= link_to user_path(member), class: "flex items-center p-3 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-slate-50 transition-colors" do %>
+            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+              <span class="text-blue-600 font-medium"><%= member.name.first %></span>
+            </div>
+            <div style="margin-left: 12px;" class="min-w-0">
+              <p class="font-medium text-slate-800 text-sm truncate"><%= member.name %></p>
+              <p class="text-xs text-slate-500 truncate"><%= member.team_name %></p>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-slate-500 text-sm">メンバーがいません</p>
+    <% end %>
+  </div>
+
+  <!-- 稼働実績 -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <h3 class="text-lg font-semibold text-slate-800 mb-4">稼働実績</h3>
+    <% if @work_records.any? %>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200">
+          <thead>
+            <tr>
+              <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">日付</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">メンバー</th>
+              <th class="px-4 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">時間</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider" style="width: 50%;">報連相</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            <% @work_records.each do |record| %>
+              <tr>
+                <td class="px-4 py-3 text-sm text-slate-900"><%= record.date.strftime('%Y/%m/%d') %></td>
+                <td class="px-4 py-3 text-sm text-slate-900"><%= record.user.name %></td>
+                <td class="px-4 py-3 text-sm text-slate-900 text-right"><%= record.actual_hours %>h</td>
+                <td class="px-4 py-3 text-sm text-slate-900"><%= record.note.presence || "-" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="text-slate-500 text-sm">実績データがありません</p>
+    <% end %>
+  </div>
+</div>

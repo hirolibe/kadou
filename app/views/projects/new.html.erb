@@ -1,0 +1,21 @@
+<% content_for :page_title, "新規プロジェクト" %>
+
+<div class="max-w-2xl mx-auto space-y-6">
+  <div>
+    <% if params[:from] == "admin" %>
+      <%= link_to admin_path(tab: "projects"), class: "text-sm text-slate-500 hover:text-slate-700" do %>
+        ← プロジェクト管理に戻る
+      <% end %>
+    <% else %>
+      <%= link_to projects_path, class: "text-sm text-slate-500 hover:text-slate-700" do %>
+        ← プロジェクト一覧に戻る
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <h2 class="text-xl font-bold text-slate-800 mb-6">新規プロジェクト</h2>
+
+    <%= render 'form', project: @project, users: @users, from: params[:from] %>
+  </div>
+</div>

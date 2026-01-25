@@ -1,0 +1,43 @@
+<% if pagy.pages > 1 %>
+  <% unit ||= '件' %>
+  <nav class="flex items-center mt-6">
+    <div class="text-sm text-slate-500 w-48">
+      <%= pagy.count %><%= unit %>中 <%= pagy.from %>〜<%= pagy.to %><%= unit %>を表示
+    </div>
+    <div class="flex-1 flex items-center justify-center space-x-1">
+      <%# Previous button %>
+      <% if pagy.previous %>
+        <%= link_to url_for(request.query_parameters.merge(page: pagy.previous)), class: "px-3 py-2 text-sm rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50" do %>
+          前へ
+        <% end %>
+      <% else %>
+        <span class="px-3 py-2 text-sm rounded-lg border border-slate-300 text-slate-300 cursor-not-allowed">前へ</span>
+      <% end %>
+
+      <%# Page numbers %>
+      <% page_window = 2 %>
+      <% (1..pagy.last).each do |page_num| %>
+        <% if page_num == 1 || page_num == pagy.last || (page_num >= pagy.page - page_window && page_num <= pagy.page + page_window) %>
+          <% if page_num == pagy.page %>
+            <span class="px-3 py-2 text-sm rounded-lg bg-blue-600 text-white"><%= page_num %></span>
+          <% else %>
+            <%= link_to page_num, url_for(request.query_parameters.merge(page: page_num)), class: "px-3 py-2 text-sm rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50" %>
+          <% end %>
+        <% elsif page_num == pagy.page - page_window - 1 || page_num == pagy.page + page_window + 1 %>
+          <span class="px-3 py-2 text-slate-400">...</span>
+        <% end %>
+      <% end %>
+
+      <%# Next button %>
+      <% next_page = pagy.page < pagy.last ? pagy.page + 1 : nil %>
+      <% if next_page %>
+        <%= link_to url_for(request.query_parameters.merge(page: next_page)), class: "px-3 py-2 text-sm rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50" do %>
+          次へ
+        <% end %>
+      <% else %>
+        <span class="px-3 py-2 text-sm rounded-lg border border-slate-300 text-slate-300 cursor-not-allowed">次へ</span>
+      <% end %>
+    </div>
+    <div class="w-48"></div>
+  </nav>
+<% end %>

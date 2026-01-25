@@ -1,0 +1,59 @@
+<% content_for :page_title, "新規アサイン申請" %>
+
+<div class="max-w-2xl mx-auto space-y-6">
+  <div class="flex items-center justify-between">
+    <%= link_to allocation_requests_path, class: "text-sm text-slate-500 hover:text-slate-700" do %>
+      ← アサイン申請一覧に戻る
+    <% end %>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <h2 class="text-xl font-bold text-slate-800 mb-6">新規アサイン申請</h2>
+
+    <%= form_with model: @allocation_request, class: "space-y-6" do |f| %>
+      <% if @allocation_request.errors.any? %>
+        <div class="p-4 rounded-lg bg-red-50 border border-red-200">
+          <h3 class="text-sm font-medium text-red-800">エラーがあります</h3>
+          <ul class="mt-2 text-sm text-red-700 list-disc list-inside">
+            <% @allocation_request.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <%= f.hidden_field :request_type, value: 'open' %>
+
+      <div>
+        <%= f.label :project_id, 'プロジェクト', class: 'block text-sm font-medium text-slate-700 mb-1' %>
+        <%= f.collection_select :project_id, @projects, :id, :name, { prompt: '選択してください' }, { class: 'w-full rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 py-1' } %>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <%= f.label :start_date, '開始日', class: 'block text-sm font-medium text-slate-700 mb-1' %>
+          <%= f.date_field :start_date, class: 'w-full rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 py-1' %>
+        </div>
+        <div>
+          <%= f.label :end_date, '終了日', class: 'block text-sm font-medium text-slate-700 mb-1' %>
+          <%= f.date_field :end_date, class: 'w-full rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 py-1' %>
+        </div>
+      </div>
+
+      <div>
+        <%= f.label :required_hours, '稼働時間', class: 'block text-sm font-medium text-slate-700 mb-1' %>
+        <%= f.number_field :required_hours, min: 1, class: 'w-full rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 py-1' %>
+      </div>
+
+      <div>
+        <%= f.label :notes, '備考', class: 'block text-sm font-medium text-slate-700 mb-1' %>
+        <%= f.text_area :notes, rows: 6, placeholder: '必要なスキル、その他の条件など', class: 'w-full rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 py-1' %>
+      </div>
+
+      <div class="flex items-center justify-end gap-4 pt-4 border-t border-slate-200">
+        <%= link_to 'キャンセル', allocation_requests_path, class: 'px-4 py-2 text-slate-700 font-medium rounded-lg cursor-pointer', style: 'background-color: #e2e8f0;', onmouseover: 'this.style.backgroundColor="#cbd5e1"', onmouseout: 'this.style.backgroundColor="#e2e8f0"' %>
+        <%= f.submit '申請', class: 'px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 cursor-pointer' %>
+      </div>
+    <% end %>
+  </div>
+</div>

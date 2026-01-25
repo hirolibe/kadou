@@ -1,0 +1,236 @@
+<% content_for :page_title, "ダッシュボード" %>
+
+<div class="space-y-6">
+  <!-- 今月の稼働状況 -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <h3 class="text-lg font-semibold text-slate-800 mb-4">今月の稼働状況（<%= Date.today.strftime('%Y年%-m月') %>）</h3>
+    <% if @project_workloads.any? %>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200">
+          <thead class="bg-slate-50">
+            <tr>
+              <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">プロジェクト</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase whitespace-nowrap">計画</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase whitespace-nowrap">実績</th>
+              <th class="px-4 py-3 text-center text-xs font-medium text-slate-500 uppercase whitespace-nowrap">稼働率</th>
+              <th class="px-4 py-3 w-1"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            <% @project_workloads.each do |data| %>
+              <tr>
+                <td class="px-4 py-3 text-sm font-medium text-slate-900">
+                  <%= link_to data[:project].name, project_path(data[:project]) %>
+                </td>
+                <td class="px-6 py-3 text-sm text-slate-900 text-right"><%= data[:planned] %>h</td>
+                <td class="px-6 py-3 text-sm text-slate-900 text-right"><%= data[:actual] %>h</td>
+                <td class="px-4 py-3 text-center">
+                  <div class="inline-flex items-center gap-3">
+                    <div class="bg-slate-200 rounded-full h-2.5 border border-slate-300" style="min-width: 320px;">
+                      <% bar_color = data[:rate] > 100 ? '#ef4444' : data[:rate] >= 80 ? '#22c55e' : data[:rate] >= 50 ? '#3b82f6' : '#f59e0b' %>
+                      <div class="h-2.5 rounded-full" style="width: <%= [data[:rate], 100].min %>%; background-color: <%= bar_color %>;"></div>
+                    </div>
+                    <span class="text-sm w-12 text-right <%= data[:rate] > 100 ? 'text-red-600 font-semibold' : data[:rate] >= 80 ? 'text-green-600' : 'text-slate-600' %>">
+                      <%= data[:rate] %>%
+                    </span>
+                  </div>
+                </td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <button type="button"
+                          onclick="openWorkRecordModal(<%= data[:project].id %>, '<%= j(data[:project].name) %>')"
+                          class="px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 cursor-pointer">
+                    実績登録
+                  </button>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+          <tfoot class="bg-slate-50">
+            <tr>
+              <td class="px-4 py-3 text-sm font-semibold text-slate-800">合計</td>
+              <td class="px-6 py-3 text-sm font-semibold text-slate-800 text-right"><%= @project_workloads.sum { |d| d[:planned] } %>h</td>
+              <td class="px-6 py-3 text-sm font-semibold text-slate-800 text-right"><%= @project_workloads.sum { |d| d[:actual] } %>h</td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    <% else %>
+      <p class="text-slate-500 text-sm">アサインされているプロジェクトがありません</p>
+    <% end %>
+  </div>
+
+  <!-- 実績履歴 -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200">
+    <div class="px-6 py-4 border-b border-slate-200">
+      <div class="flex items-center justify-between flex-wrap gap-4">
+        <h3 class="text-lg font-semibold text-slate-800">稼働履歴</h3>
+        <%= form_with url: dashboard_path, method: :get, class: "flex items-end gap-4 flex-wrap" do |f| %>
+          <div class="w-40">
+            <%= f.label :filter_year_month, '年月', class: 'block text-sm font-medium text-slate-700 mb-1' %>
+            <%= f.month_field :filter_year_month, value: params[:filter_year_month], class: 'w-full rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 py-1' %>
+          </div>
+          <div class="w-48">
+            <%= f.label :filter_project_id, 'プロジェクト', class: 'block text-sm font-medium text-slate-700 mb-1' %>
+            <%= f.collection_select :filter_project_id, @available_projects, :id, :name, { include_blank: 'すべて', selected: params[:filter_project_id] }, { class: 'w-full rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 py-1' } %>
+          </div>
+          <div class="flex gap-2">
+            <%= f.submit '検索', class: 'px-4 py-2 text-white font-medium rounded-lg cursor-pointer', style: 'background-color: #64748b;', onmouseover: 'this.style.backgroundColor="#475569"', onmouseout: 'this.style.backgroundColor="#64748b"' %>
+            <%= link_to 'クリア', dashboard_path, class: 'px-4 py-2 text-slate-700 font-medium rounded-lg cursor-pointer', style: 'background-color: #e2e8f0;', onmouseover: 'this.style.backgroundColor="#cbd5e1"', onmouseout: 'this.style.backgroundColor="#e2e8f0"' %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <% if @history_records.any? %>
+      <div class="overflow-x-auto px-6">
+        <table class="min-w-full divide-y divide-slate-200 table-fixed">
+          <colgroup>
+            <col style="width: 150px;">
+            <col style="width: 180px;">
+            <col style="width: 120px;">
+            <col>
+            <col style="width: 200px;">
+          </colgroup>
+          <thead class="bg-slate-50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">日付</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">プロジェクト</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">稼働時間</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">報連相</th>
+              <th class="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            <% @history_records.each do |record| %>
+              <!-- 表示行 -->
+              <tr class="hover:bg-slate-50" id="<%= dom_id(record) %>">
+                <td class="px-6 py-4 text-sm text-slate-900"><%= record.date.strftime('%Y/%m/%d') %></td>
+                <td class="px-6 py-4 text-sm text-slate-900 truncate">
+                  <%= link_to record.project.name, project_path(record.project) %>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-900 text-right"><%= record.actual_hours %>h</td>
+                <td class="px-6 py-4 text-sm text-slate-900 truncate" title="<%= record.note %>">
+                  <%= record.note.presence || '-' %>
+                </td>
+                <td class="px-4 py-4">
+                  <div class="flex justify-end gap-2 whitespace-nowrap">
+                    <button type="button" onclick="document.getElementById('<%= dom_id(record, :edit) %>').classList.remove('hidden'); this.closest('tr').classList.add('hidden');" class="px-4 py-2 font-medium rounded-lg cursor-pointer" style="background-color: #dbeafe; color: #1d4ed8;" onmouseover="this.style.backgroundColor='#bfdbfe'" onmouseout="this.style.backgroundColor='#dbeafe'">編集</button>
+                    <%= button_to work_record_path(record), method: :delete, form: { class: "inline-block" }, class: "px-4 py-2 font-medium rounded-lg cursor-pointer", style: "background-color: #fee2e2; color: #b91c1c;", onmouseover: "this.style.backgroundColor='#fecaca'", onmouseout: "this.style.backgroundColor='#fee2e2'", data: { turbo_confirm: "削除しますか？" } do %>
+                      削除
+                    <% end %>
+                  </div>
+                </td>
+              </tr>
+              <!-- 編集行 -->
+              <tr class="hidden bg-blue-50" id="<%= dom_id(record, :edit) %>">
+                <%= form_with model: record, url: work_record_path(record), method: :patch, class: "contents" do |f| %>
+                  <td class="px-6 py-4">
+                    <%= f.date_field :date, class: 'w-full rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 text-sm py-1' %>
+                  </td>
+                  <td class="px-6 py-4">
+                    <%= f.collection_select :project_id, @available_projects, :id, :name, {}, { class: 'w-full rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 text-sm py-1' } %>
+                  </td>
+                  <td class="px-6 py-4">
+                    <div class="flex items-center justify-end gap-1">
+                      <%= f.number_field :actual_hours, step: 0.5, min: 0.5, max: 24, class: 'w-16 rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 text-sm text-right py-1' %>
+                      <span class="text-sm text-slate-500">h</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <%= f.text_field :note, class: 'w-full rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 text-sm py-1', placeholder: '作業内容、進捗、相談事項など' %>
+                  </td>
+                  <td class="px-4 py-4 text-right space-x-2">
+                    <%= f.submit '保存', class: 'px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 cursor-pointer' %>
+                    <button type="button" onclick="this.closest('tr').classList.add('hidden'); document.getElementById('<%= dom_id(record) %>').classList.remove('hidden');" class="px-4 py-2 text-slate-700 font-medium rounded-lg cursor-pointer" style="background-color: #e2e8f0;" onmouseover="this.style.backgroundColor='#cbd5e1'" onmouseout="this.style.backgroundColor='#e2e8f0'">取消</button>
+                  </td>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <div class="px-6 py-4 border-t border-slate-200">
+        <%= render 'shared/pagination', pagy: @pagy %>
+      </div>
+    <% else %>
+      <div class="p-6 text-center text-slate-500">
+        稼働履歴がありません
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<% content_for :modal do %>
+<!-- 実績登録モーダル -->
+<div id="workRecordModal" class="hidden" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 99999;">
+  <!-- オーバーレイ -->
+  <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 99999;" onclick="closeWorkRecordModal()"></div>
+
+  <!-- モーダルコンテンツ -->
+  <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 100000;">
+    <div class="bg-white rounded-xl shadow-2xl" style="position: relative; z-index: 100001; width: 512px; max-width: calc(100% - 2rem);">
+      <!-- ヘッダー -->
+      <div class="px-6 py-4 border-b border-slate-200">
+        <h3 class="text-lg font-semibold text-slate-800">実績登録</h3>
+        <p id="modalProjectName" class="text-sm text-slate-500 mt-1"></p>
+      </div>
+
+      <!-- フォーム -->
+      <%= form_with model: WorkRecord.new, url: work_records_path, id: "workRecordForm", class: "p-6 space-y-4" do |f| %>
+        <%= f.hidden_field :project_id, id: "modalProjectId" %>
+
+        <div>
+          <%= f.label :date, '日付', class: 'block text-sm font-medium text-slate-700 mb-1' %>
+          <%= f.date_field :date, value: Date.today, class: 'w-full rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 py-1' %>
+        </div>
+
+        <div>
+          <%= f.label :actual_hours, '稼働時間', class: 'block text-sm font-medium text-slate-700 mb-1' %>
+          <div class="flex items-center gap-2">
+            <%= f.number_field :actual_hours, step: 0.5, min: 0.5, max: 24, placeholder: '0.0', class: 'flex-1 rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500 py-1' %>
+            <span class="text-sm text-slate-500">時間</span>
+          </div>
+        </div>
+
+        <div>
+          <%= f.label :note, '報連相', class: 'block text-sm font-medium text-slate-700 mb-1' %>
+          <%= f.text_area :note, rows: 6, placeholder: '作業内容、進捗、相談事項など', class: 'w-full rounded border border-slate-300 focus:border-blue-500 focus:ring-blue-500' %>
+          <p class="mt-1 text-xs text-slate-400">任意入力</p>
+        </div>
+
+        <div class="flex gap-4 pt-4">
+          <button type="button" onclick="closeWorkRecordModal()" class="flex-1 px-4 py-3 text-slate-700 font-medium rounded-lg cursor-pointer" style="background-color: #e2e8f0;" onmouseover="this.style.backgroundColor='#cbd5e1'" onmouseout="this.style.backgroundColor='#e2e8f0'">
+            キャンセル
+          </button>
+          <%= f.submit '登録', class: 'flex-1 px-4 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 cursor-pointer transition-colors' %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
+<% end %>
+
+<script>
+  function openWorkRecordModal(projectId, projectName) {
+    document.getElementById('modalProjectId').value = projectId;
+    document.getElementById('modalProjectName').textContent = projectName;
+    document.getElementById('workRecordModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeWorkRecordModal() {
+    document.getElementById('workRecordModal').classList.add('hidden');
+    document.body.style.overflow = '';
+    // フォームをリセット
+    document.getElementById('workRecordForm').reset();
+    document.getElementById('work_record_date').value = '<%= Date.today %>';
+  }
+
+  // ESCキーでモーダルを閉じる
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      closeWorkRecordModal();
+    }
+  });
+</script>

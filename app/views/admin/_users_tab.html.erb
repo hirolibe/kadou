@@ -1,0 +1,45 @@
+<div class="flex justify-end mb-4">
+  <%= link_to new_user_path, class: "px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700" do %>
+    + 新規追加
+  <% end %>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm border border-slate-200">
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200">
+      <thead class="bg-slate-50">
+        <tr>
+          <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">名前</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">メールアドレス</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">部門 / チーム</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">ロール</th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider w-36"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200">
+        <% @users.each do |user| %>
+          <tr class="hover:bg-slate-50">
+            <td class="px-6 py-4 text-sm font-medium text-slate-900"><%= user.name.presence || "(未設定)" %></td>
+            <td class="px-6 py-4 text-sm text-slate-900"><%= user.email %></td>
+            <td class="px-6 py-4 text-sm text-slate-900"><%= user.department_name %> / <%= user.team_name %></td>
+            <td class="px-6 py-4 text-sm text-slate-900">
+              <%= user.role_names.join(', ') %>
+            </td>
+            <td class="px-4 py-4">
+              <div class="flex justify-end gap-2 whitespace-nowrap">
+                <%= link_to "編集", edit_user_path(user, from: "admin"), class: "px-4 py-2 font-medium rounded-lg cursor-pointer", style: "background-color: #dbeafe; color: #1d4ed8;", onmouseover: "this.style.backgroundColor='#bfdbfe'", onmouseout: "this.style.backgroundColor='#dbeafe'" %>
+                <% if user != current_user %>
+                  <%= button_to user_path(user), method: :delete, form: { class: "inline-block" }, class: "px-4 py-2 font-medium rounded-lg cursor-pointer", style: "background-color: #fee2e2; color: #b91c1c;", onmouseover: "this.style.backgroundColor='#fecaca'", onmouseout: "this.style.backgroundColor='#fee2e2'", data: { turbo_confirm: "#{user.name || user.email}を削除しますか？" } do %>
+                    削除
+                  <% end %>
+                <% end %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%= render 'shared/pagination', pagy: @pagy, unit: '人' %>

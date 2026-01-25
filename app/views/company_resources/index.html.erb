@@ -1,0 +1,62 @@
+<% content_for :page_title, "チーム一覧" %>
+
+<div class="space-y-6">
+  <!-- 全チーム稼働率 -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <h3 class="text-lg font-semibold text-slate-800 mb-4">全チーム稼働率</h3>
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <% @company_summary.each do |data| %>
+        <div class="text-center p-4 rounded-lg bg-slate-50">
+          <p class="text-sm text-slate-500 mb-2"><%= data[:month].strftime('%Y年%m月') %></p>
+          <p class="text-2xl font-bold <%= data[:utilization_rate] > 90 ? 'text-red-600' : data[:utilization_rate] > 70 ? 'text-amber-600' : 'text-blue-600' %>">
+            <%= data[:utilization_rate] %>%
+          </p>
+          <p class="text-xs text-slate-500 mt-1">空き: <%= data[:total_available] %>h</p>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- チーム別リソース -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200">
+        <thead class="bg-slate-50">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider sticky left-0 bg-slate-50">部門 / チーム</th>
+            <% @months.each do |month| %>
+              <th class="px-6 py-3 text-center text-xs font-medium text-slate-500 uppercase tracking-wider"><%= month.strftime('%Y年%m月') %></th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          <% current_department = nil %>
+          <% @resource_matrix.each do |row| %>
+            <% if row[:department] != current_department %>
+              <% current_department = row[:department] %>
+              <tr class="bg-slate-50">
+                <td colspan="<%= @months.count + 1 %>" class="px-6 py-2 text-sm font-semibold text-slate-700">
+                  <%= current_department.name %>
+                </td>
+              </tr>
+            <% end %>
+            <tr class="hover:bg-slate-50">
+              <td class="px-6 py-4 text-sm text-slate-900 sticky left-0 bg-white">
+                <%= link_to row[:team].name, team_path(row[:team]), class: "hover:text-blue-600" %>
+                <span class="text-slate-500 text-xs ml-1">(<%= row[:team].members_count %>名)</span>
+              </td>
+              <% row[:resources].each do |resource| %>
+                <td class="px-6 py-4 text-center">
+                  <div class="text-sm font-medium <%= resource[:utilization] > 90 ? 'text-red-600' : resource[:utilization] > 70 ? 'text-amber-600' : 'text-slate-700' %>">
+                    <%= resource[:utilization] %>%
+                  </div>
+                  <div class="text-xs text-slate-500">空き: <%= resource[:available] %>h</div>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

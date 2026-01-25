@@ -1,0 +1,12 @@
+<%= turbo_stream.remove "no_messages" %>
+<%= turbo_stream.append "chat_messages" do %>
+  <%= render partial: "chat_messages/message", locals: { message: @chat_message } %>
+<% end %>
+<%= turbo_stream.replace "new_chat_message" do %>
+  <%= turbo_frame_tag "new_chat_message" do %>
+    <%= form_with model: ChatMessage.new, url: allocation_request_chat_messages_path(@allocation_request), class: "flex gap-2" do |f| %>
+      <%= f.text_field :message, placeholder: "メッセージを入力...", class: "flex-1 rounded border border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" %>
+      <%= f.submit '送信', class: 'px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 cursor-pointer' %>
+    <% end %>
+  <% end %>
+<% end %>

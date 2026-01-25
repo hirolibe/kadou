@@ -1,0 +1,17 @@
+<%= turbo_frame_tag "work_plan_cell_#{user.id}_#{project_id}_#{year_month.gsub('-', '_')}" do %>
+  <% if editable %>
+    <%= form_with url: upsert_work_plans_path, method: :post, data: { turbo_frame: "_self" }, class: "inline-flex items-center" do |f| %>
+      <%= f.hidden_field :user_id, value: user.id %>
+      <%= f.hidden_field :project_id, value: project_id %>
+      <%= f.hidden_field :year_month, value: year_month %>
+      <%= f.number_field :planned_hours, value: hours > 0 ? hours : nil, min: 0, max: 999, class: "w-14 text-center text-sm border rounded px-1 py-0.5 #{local_assigns[:error] ? 'border-red-500' : 'border-slate-300'} focus:outline-none focus:border-blue-500", placeholder: "-", onchange: "this.form.requestSubmit()" %>
+      <span class="text-sm text-slate-500 ml-0.5">h</span>
+    <% end %>
+  <% else %>
+    <% if hours > 0 %>
+      <span class="text-sm text-slate-600"><%= hours %>h</span>
+    <% else %>
+      <span class="text-sm text-slate-300">-</span>
+    <% end %>
+  <% end %>
+<% end %>
