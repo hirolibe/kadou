@@ -46,7 +46,7 @@
               <!-- メンバー合計行 -->
               <tr class="bg-slate-100" style="border-top: 2px solid #cbd5e1;">
                 <td class="px-6 py-3">
-                  <%= link_to profile_user_path(member), class: "flex items-center no-underline" do %>
+                  <%= link_to user_path(member), class: "flex items-center no-underline" do %>
                     <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center mr-3">
                       <span class="text-blue-600 font-medium text-sm"><%= member.name&.first || member.email.first.upcase %></span>
                     </div>
