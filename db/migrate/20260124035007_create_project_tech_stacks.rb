@@ -6,6 +6,6 @@ class CreateProjectTechStacks < ActiveRecord::Migration[8.1]
 
       t.timestamps
     end
-    add_index :project_tech_stacks, [:project_id, :skill_id], unique: true
+    add_index :project_tech_stacks, [ :project_id, :skill_id ], unique: true
   end
 end

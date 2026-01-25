@@ -54,7 +54,7 @@ class User < ApplicationRecord
     roles << "管理者" if is_admin
     roles << "チームリーダー" if is_team_leader
     roles << "PM" if is_pm
-    roles.empty? ? ["メンバー"] : roles
+    roles.empty? ? [ "メンバー" ] : roles
   end
 
   def role_badge_class

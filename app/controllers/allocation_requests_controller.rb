@@ -172,7 +172,7 @@ class AllocationRequestsController < ApplicationController
 
     team_member_ids = current_user.team&.users&.pluck(:id) || []
 
-    AllocationRequest.where(status: [:approved, :rejected]).where(
+    AllocationRequest.where(status: [ :approved, :rejected ]).where(
       "target_team_id = ? OR target_user_id IN (?) OR request_type = ?",
       current_user.team_id,
       team_member_ids,

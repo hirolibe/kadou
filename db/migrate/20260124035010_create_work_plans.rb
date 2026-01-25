@@ -8,6 +8,6 @@ class CreateWorkPlans < ActiveRecord::Migration[8.1]
 
       t.timestamps
     end
-    add_index :work_plans, [:user_id, :project_id, :year_month], unique: true
+    add_index :work_plans, [ :user_id, :project_id, :year_month ], unique: true
   end
 end

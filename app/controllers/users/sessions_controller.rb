@@ -1,5 +1,5 @@
 class Users::SessionsController < Devise::SessionsController
-  layout 'auth'
+  layout "auth"
 
   # GET /login
   # def new

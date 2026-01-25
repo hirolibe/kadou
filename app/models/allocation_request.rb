@@ -99,9 +99,9 @@ class AllocationRequest < ApplicationRecord
   def relevant_approvers
     case request_type
     when "member"
-      [target_user&.team&.leader].compact
+      [ target_user&.team&.leader ].compact
     when "team"
-      [target_team&.leader].compact
+      [ target_team&.leader ].compact
     when "open"
       Team.where.not(leader_id: nil).includes(:leader).map(&:leader).uniq
     else
