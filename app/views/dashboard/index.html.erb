@@ -117,9 +117,7 @@
                   <%= link_to record.project.name, project_path(record.project) %>
                 </td>
                 <td class="px-6 py-4 text-sm text-slate-900 text-right"><%= record.actual_hours %>h</td>
-                <td class="px-6 py-4 text-sm text-slate-900 truncate" title="<%= record.note %>">
-                  <%= record.note.presence || '-' %>
-                </td>
+                <td class="px-6 py-4 text-sm text-slate-900 whitespace-pre-line break-words"><%= record.note.presence || '-' %></td>
                 <td class="px-4 py-4">
                   <div class="flex justify-end gap-2 whitespace-nowrap">
                     <button type="button" onclick="document.getElementById('<%= dom_id(record, :edit) %>').classList.remove('hidden'); this.closest('tr').classList.add('hidden');" class="px-4 py-2 font-medium rounded-lg cursor-pointer" style="background-color: #dbeafe; color: #1d4ed8;" onmouseover="this.style.backgroundColor='#bfdbfe'" onmouseout="this.style.backgroundColor='#dbeafe'">編集</button>
