@@ -181,8 +181,8 @@ engineers.each do |engineer|
 
     project = member_projects.sample
     WorkRecord.find_or_create_by!(user: engineer, project: project, date: date) do |wr|
-      wr.actual_hours = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0].sample
-      wr.note = ["機能実装", "バグ修正", "レビュー対応", "調査・検討", "テスト作成"].sample
+      wr.actual_hours = [ 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0 ].sample
+      wr.note = [ "機能実装", "バグ修正", "レビュー対応", "調査・検討", "テスト作成" ].sample
     end
   end
 end
