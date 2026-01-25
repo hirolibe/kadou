@@ -13,12 +13,12 @@
 #   - ADMIN_NAME: (optional) Admin user display name
 
 seed_file = case Rails.env
-            when "production"
+when "production"
               Rails.root.join("db/seeds/production.rb")
-            else
+else
               # development, test, staging all use development seeds
               Rails.root.join("db/seeds/development.rb")
-            end
+end
 
 if File.exist?(seed_file)
   puts "Loading seed file: #{seed_file}"
