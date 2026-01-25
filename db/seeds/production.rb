@@ -75,6 +75,7 @@ admin.assign_attributes(
   password: admin_password,
   is_admin: true,
   is_team_leader: true,
+  is_pm: true,
   department: departments.first,
   team: teams.first
 )
