@@ -52,11 +52,13 @@
               <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">メンバー</th>
               <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase whitespace-nowrap">計画</th>
               <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase whitespace-nowrap">実績</th>
-              <th class="px-4 py-3 text-center text-xs font-medium text-slate-500 uppercase whitespace-nowrap">稼働率</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase whitespace-nowrap">残り</th>
+              <th class="px-4 py-3 text-center text-xs font-medium text-slate-500 uppercase whitespace-nowrap">進捗</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-200">
             <% @member_workloads.each do |data| %>
+              <% remaining = data[:planned] - data[:actual] %>
               <tr>
                 <td class="px-4 py-3">
                   <%= link_to user_path(data[:member]), class: "flex items-center" do %>
@@ -71,6 +73,7 @@
                 </td>
                 <td class="px-6 py-3 text-sm text-slate-900 text-right"><%= data[:planned] %>h</td>
                 <td class="px-6 py-3 text-sm text-slate-900 text-right"><%= data[:actual] %>h</td>
+                <td class="px-6 py-3 text-sm text-right <%= remaining < 0 ? 'text-red-600 font-semibold' : 'text-slate-900' %>"><%= remaining %>h</td>
                 <td class="px-4 py-3 text-center">
                   <div class="inline-flex items-center gap-3">
                     <div class="bg-slate-200 rounded-full h-2.5 border border-slate-300" style="min-width: 200px;">
@@ -86,10 +89,14 @@
             <% end %>
           </tbody>
           <tfoot class="bg-slate-50">
+            <% total_planned = @member_workloads.sum { |d| d[:planned] } %>
+            <% total_actual = @member_workloads.sum { |d| d[:actual] } %>
+            <% total_remaining = total_planned - total_actual %>
             <tr>
               <td class="px-4 py-3 text-sm font-semibold text-slate-800">合計（<%= @member_workloads.count %>名）</td>
-              <td class="px-6 py-3 text-sm font-semibold text-slate-800 text-right"><%= @member_workloads.sum { |d| d[:planned] } %>h</td>
-              <td class="px-6 py-3 text-sm font-semibold text-slate-800 text-right"><%= @member_workloads.sum { |d| d[:actual] } %>h</td>
+              <td class="px-6 py-3 text-sm font-semibold text-slate-800 text-right"><%= total_planned %>h</td>
+              <td class="px-6 py-3 text-sm font-semibold text-slate-800 text-right"><%= total_actual %>h</td>
+              <td class="px-6 py-3 text-sm font-semibold text-right <%= total_remaining < 0 ? 'text-red-600' : 'text-slate-800' %>"><%= total_remaining %>h</td>
               <td></td>
             </tr>
           </tfoot>
