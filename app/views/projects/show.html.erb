@@ -65,10 +65,7 @@
                     <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
                       <span class="text-blue-600 font-medium text-sm"><%= data[:member].name&.first || data[:member].email.first.upcase %></span>
                     </div>
-                    <div class="ml-3 min-w-0">
-                      <p class="text-sm font-medium text-slate-900"><%= data[:member].name.presence || data[:member].email %></p>
-                      <p class="text-xs text-slate-500"><%= data[:member].team_name %></p>
-                    </div>
+                    <span class="ml-3 text-sm font-medium text-slate-900"><%= data[:member].name.presence || data[:member].email %></span>
                   <% end %>
                 </td>
                 <td class="px-6 py-3 text-sm text-slate-900 text-right"><%= data[:planned] %>h</td>
