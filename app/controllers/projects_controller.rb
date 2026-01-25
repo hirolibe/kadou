@@ -29,11 +29,22 @@ class ProjectsController < ApplicationController
     @members = @project.members.includes(:team)
     @work_records = @project.work_records.includes(:user).order(date: :desc).limit(20)
 
-    # 月別の実績サマリー
-    @monthly_summary = @project.work_records
-      .group("DATE_TRUNC('month', date)")
-      .sum(:actual_hours)
-      .transform_keys { |k| k.strftime("%Y年%m月") }
+    # 今月の稼働状況（メンバー別）
+    current_year_month = Date.today.strftime("%Y-%m")
+    current_month_start = Date.today.beginning_of_month
+    current_month_end = Date.today.end_of_month
+
+    @member_workloads = @members.map do |member|
+      planned = member.work_plans.find_by(project: @project, year_month: current_year_month)&.planned_hours || 0
+      actual = member.work_records.where(project: @project, date: current_month_start..current_month_end).sum(:actual_hours)
+      rate = planned > 0 ? (actual.to_f / planned * 100).round(1) : 0
+      {
+        member: member,
+        planned: planned,
+        actual: actual,
+        rate: rate
+      }
+    end
   end
 
   def new
