@@ -49,7 +49,7 @@ class SlackNotifier
       return unless enabled?
 
       message = <<~MSG
-        :x: *割当申請が却下されました*
+        :x: *割当申請が対応不可になりました*
         *プロジェクト:* #{request.project.name}
         *対象:* #{request.target_name}
         詳細はチャットをご確認ください

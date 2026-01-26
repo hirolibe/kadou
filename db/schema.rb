@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_24_151032) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_26_133900) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -27,6 +27,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_24_151032) do
   end
 
   create_table "allocation_requests", force: :cascade do |t|
+    t.bigint "assigned_user_id"
     t.datetime "created_at", null: false
     t.date "end_date"
     t.text "notes"
@@ -36,9 +37,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_24_151032) do
     t.integer "required_hours", null: false
     t.date "start_date"
     t.integer "status", default: 0, null: false
+    t.string "target_month"
     t.bigint "target_team_id"
     t.bigint "target_user_id"
     t.datetime "updated_at", null: false
+    t.index ["assigned_user_id"], name: "index_allocation_requests_on_assigned_user_id"
     t.index ["project_id"], name: "index_allocation_requests_on_project_id"
     t.index ["requester_id"], name: "index_allocation_requests_on_requester_id"
     t.index ["target_team_id"], name: "index_allocation_requests_on_target_team_id"
@@ -166,6 +169,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_24_151032) do
   add_foreign_key "allocation_recommendations", "users", column: "recommender_id"
   add_foreign_key "allocation_requests", "projects"
   add_foreign_key "allocation_requests", "teams", column: "target_team_id"
+  add_foreign_key "allocation_requests", "users", column: "assigned_user_id"
   add_foreign_key "allocation_requests", "users", column: "requester_id"
   add_foreign_key "allocation_requests", "users", column: "target_user_id"
   add_foreign_key "approval_decisions", "allocation_requests"

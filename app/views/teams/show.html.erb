@@ -201,7 +201,7 @@
                       <% available = 160 - total_hours %>
                       <td id="member_summary_<%= member.id %>_<%= month.strftime('%Y_%m') %>" class="px-4 py-2 text-center">
                         <p class="text-sm font-semibold text-slate-800"><%= total_hours %>h</p>
-                        <p class="text-xs text-slate-500">空き <%= available %>h</p>
+                        <p class="text-xs <%= available < 0 ? 'text-red-600 font-semibold' : 'text-slate-500' %>">空き <%= available %>h</p>
                       </td>
                     <% end %>
                     <% if @can_manage_members %>

@@ -24,6 +24,10 @@ class UsersController < ApplicationController
 
   def show
     load_project_workloads
+    if can_view_work_plan?
+      load_work_plan_data
+      load_work_history_data
+    end
   end
 
   def profile
@@ -113,6 +117,65 @@ class UsersController < ApplicationController
         actual: actual,
         rate: rate
       }
+    end
+  end
+
+  def can_view_work_plan?
+    # 本人、管理者、または自分のチームメンバー（TL）なら表示可能
+    current_user == @user ||
+      current_user.is_admin ||
+      (current_user.team_leader? && current_user.team_id == @user.team_id)
+  end
+
+  def load_work_plan_data
+    @months = (0..5).map { |i| Date.today.beginning_of_month + i.months }
+    @year_months = @months.map { |m| m.strftime("%Y-%m") }
+
+    @can_manage_work_plan = current_user == @user ||
+      current_user.is_admin ||
+      (current_user.team_leader? && current_user.team_id == @user.team_id)
+
+    # アサイン可能なプロジェクト
+    @available_projects = Project.active.order(:name) if @can_manage_work_plan
+
+    # プロジェクト別の稼働計画データ
+    project_ids = @user.work_plans.where(year_month: @year_months).pluck(:project_id).uniq
+    @work_plan_projects = Project.where(id: project_ids).order(:name).map do |project|
+      monthly_plans = @year_months.map do |ym|
+        @user.work_plans.find_by(project_id: project.id, year_month: ym)&.planned_hours || 0
+      end
+      { project: project, monthly_plans: monthly_plans }
+    end
+
+    # 月別合計
+    @monthly_totals = @year_months.map do |ym|
+      @user.work_plans.where(year_month: ym).sum(:planned_hours)
+    end
+  end
+
+  def load_work_history_data
+    # 先月以前の6ヶ月
+    @history_months = (6.downto(1)).map { |i| Date.today.beginning_of_month - i.months }
+
+    # 過去6ヶ月間にwork_recordsがあるプロジェクトを取得
+    start_date = @history_months.first.beginning_of_month
+    end_date = @history_months.last.end_of_month
+
+    project_ids = @user.work_records.where(date: start_date..end_date).pluck(:project_id).uniq
+    @work_history_projects = Project.where(id: project_ids).order(:name).map do |project|
+      monthly_actuals = @history_months.map do |month|
+        @user.work_records
+             .where(project: project, date: month.beginning_of_month..month.end_of_month)
+             .sum(:actual_hours)
+      end
+      { project: project, monthly_actuals: monthly_actuals }
+    end
+
+    # 月別合計
+    @history_monthly_totals = @history_months.map do |month|
+      @user.work_records
+           .where(date: month.beginning_of_month..month.end_of_month)
+           .sum(:actual_hours)
     end
   end
 end

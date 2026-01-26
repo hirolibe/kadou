@@ -25,8 +25,8 @@ class Ability
       (request.open? && user.team_leader?)
     end
 
-    # アサイン申請の編集（自分が作成した承認待ちの申請のみ）
-    can :update, AllocationRequest do |request|
+    # アサイン申請の編集・削除（自分が作成した承認待ちの申請のみ）
+    can [:update, :destroy], AllocationRequest do |request|
       request.requester_id == user.id && request.pending?
     end
 
@@ -43,7 +43,7 @@ class Ability
       can :create, AllocationRequest
 
       # 申請の承認・却下（オープン募集はTLなら誰でも承認可能）
-      can [ :approve, :reject ], AllocationRequest do |request|
+      can [ :assign, :approve, :reject ], AllocationRequest do |request|
         case request.request_type
         when "open"
           true

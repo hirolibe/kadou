@@ -37,7 +37,7 @@
             <div class="flex justify-between text-sm">
               <span class="font-medium text-slate-700"><%= data[:month].strftime('%Y年%m月') %></span>
               <span class="text-slate-500">
-                予定: <%= data[:planned] %>h / 空き: <%= data[:available] %>h
+                予定: <%= data[:planned] %>h / <span class="<%= data[:available] < 0 ? 'text-red-600 font-semibold' : '' %>">空き: <%= data[:available] %>h</span>
               </span>
             </div>
             <div class="w-full bg-slate-100 rounded-full h-2.5">

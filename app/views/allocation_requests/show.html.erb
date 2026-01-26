@@ -2,20 +2,31 @@
 
 <div class="space-y-6">
   <div class="flex items-center justify-between">
-    <%= link_to allocation_requests_path, class: "text-sm text-slate-500 hover:text-slate-700" do %>
-      ← アサイン申請一覧に戻る
+<% if current_user.team_leader? && @allocation_request.requester_id != current_user.id %>
+      <%= link_to allocation_requests_path(view: 'approvals'), class: "text-sm text-slate-500 hover:text-slate-700" do %>
+        ← アサイン承認一覧に戻る
+      <% end %>
+    <% else %>
+      <%= link_to allocation_requests_path, class: "text-sm text-slate-500 hover:text-slate-700" do %>
+        ← アサイン申請一覧に戻る
+      <% end %>
     <% end %>
     <% if @allocation_request.requester_id == current_user.id && @allocation_request.pending? %>
-      <%= link_to edit_allocation_request_path(@allocation_request), class: "px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700" do %>
-        編集
-      <% end %>
-    <% elsif can?(:approve, @allocation_request) && @allocation_request.pending? %>
       <div class="flex items-center gap-2">
-        <%= button_to approve_allocation_request_path(@allocation_request), method: :patch, class: "px-4 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700" do %>
-          承認
+        <%= link_to edit_allocation_request_path(@allocation_request), class: "px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 no-underline" do %>
+          編集
+        <% end %>
+        <%= button_to allocation_request_path(@allocation_request), method: :delete, class: "px-4 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700", data: { turbo_confirm: "この申請を削除しますか？" } do %>
+          削除
+        <% end %>
+      </div>
+    <% elsif can?(:approve, @allocation_request) && @allocation_request.pending? && !@allocation_request.decided_by?(current_user) %>
+      <div class="flex items-center gap-2">
+        <%= link_to assign_allocation_request_path(@allocation_request), class: "px-4 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 no-underline" do %>
+          アサイン
         <% end %>
         <%= button_to reject_allocation_request_path(@allocation_request), method: :patch, class: "px-4 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700" do %>
-          却下
+          対応不可
         <% end %>
       </div>
     <% end %>
@@ -29,9 +40,9 @@
       <% when "pending" %>
         <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800">承認待ち</span>
       <% when "approved" %>
-        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">承認済み</span>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">アサイン済</span>
       <% when "rejected" %>
-        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">却下</span>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">対応不可</span>
       <% end %>
     </div>
 
@@ -41,19 +52,26 @@
         <p class="font-medium text-slate-800"><%= @allocation_request.requester.name %></p>
       </div>
       <div>
-        <p class="text-sm text-slate-500">期間</p>
+        <p class="text-sm text-slate-500">稼働月</p>
         <p class="font-medium text-slate-800">
-          <% if @allocation_request.start_date && @allocation_request.end_date %>
-            <%= @allocation_request.start_date.strftime('%Y/%m/%d') %> 〜 <%= @allocation_request.end_date.strftime('%Y/%m/%d') %>
-          <% else %>
-            未設定
-          <% end %>
+          <%= @allocation_request.display_target_month || '未設定' %>
         </p>
       </div>
       <div>
         <p class="text-sm text-slate-500">稼働時間</p>
         <p class="font-medium text-slate-800"><%= @allocation_request.required_hours %>時間</p>
       </div>
+      <% if @allocation_request.assigned_user.present? %>
+        <div>
+          <p class="text-sm text-slate-500">アサイン先</p>
+          <%= link_to user_path(@allocation_request.assigned_user), class: "flex items-center no-underline" do %>
+            <div class="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center mr-2">
+              <span class="text-blue-600 font-medium text-xs"><%= @allocation_request.assigned_user.name&.first || @allocation_request.assigned_user.email.first.upcase %></span>
+            </div>
+            <span class="font-medium text-slate-800 hover:underline"><%= @allocation_request.assigned_user.name %></span>
+          <% end %>
+        </div>
+      <% end %>
     </div>
 
     <% if @allocation_request.notes.present? %>

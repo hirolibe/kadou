@@ -82,4 +82,110 @@
       <p class="text-slate-500 text-sm">アサインされているプロジェクトがありません</p>
     <% end %>
   </div>
+
+  <!-- 稼働計画 -->
+  <% if @months && @work_plan_projects %>
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h3 class="text-lg font-semibold text-slate-800 mb-4">稼働計画</h3>
+      <% if @work_plan_projects.any? %>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200">
+            <thead class="bg-slate-50">
+              <tr>
+                <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase min-w-40">プロジェクト</th>
+                <% @months.each do |month| %>
+                  <th class="px-4 py-3 text-center text-xs font-medium text-slate-500 uppercase"><%= month.strftime('%Y/%m') %></th>
+                <% end %>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <% @work_plan_projects.each do |project_data| %>
+                <tr class="hover:bg-slate-50">
+                  <td class="px-4 py-3 text-sm font-medium text-slate-900">
+                    <%= link_to project_data[:project].name, project_path(project_data[:project]) %>
+                  </td>
+                  <% @months.each_with_index do |month, idx| %>
+                    <td class="px-4 py-3 text-center">
+                      <%= render "work_plans/cell",
+                                 user: @user,
+                                 project_id: project_data[:project].id,
+                                 year_month: month.strftime("%Y-%m"),
+                                 hours: project_data[:monthly_plans][idx],
+                                 editable: @can_manage_work_plan %>
+                    </td>
+                  <% end %>
+                </tr>
+              <% end %>
+            </tbody>
+            <tfoot class="bg-slate-50">
+              <tr>
+                <td class="px-4 py-3 text-sm font-semibold text-slate-800">合計</td>
+                <% @months.each_with_index do |month, idx| %>
+                  <% total_hours = @monthly_totals[idx] %>
+                  <% available = 160 - total_hours %>
+                  <td id="member_summary_<%= @user.id %>_<%= month.strftime('%Y_%m') %>" class="px-4 py-3 text-center">
+                    <p class="text-sm font-semibold text-slate-800"><%= total_hours %>h</p>
+                    <p class="text-xs <%= available < 0 ? 'text-red-600 font-semibold' : 'text-slate-500' %>">空き <%= available %>h</p>
+                  </td>
+                <% end %>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      <% else %>
+        <p class="text-slate-500 text-sm">稼働計画がありません</p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <!-- 稼働実績 -->
+  <% if @history_months && @work_history_projects %>
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h3 class="text-lg font-semibold text-slate-800 mb-4">稼働実績</h3>
+      <% if @work_history_projects.any? %>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200">
+            <thead class="bg-slate-50">
+              <tr>
+                <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase min-w-40">プロジェクト</th>
+                <% @history_months.each do |month| %>
+                  <th class="px-4 py-3 text-center text-xs font-medium text-slate-500 uppercase"><%= month.strftime('%Y/%m') %></th>
+                <% end %>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <% @work_history_projects.each do |project_data| %>
+                <tr class="hover:bg-slate-50">
+                  <td class="px-4 py-3 text-sm font-medium text-slate-900">
+                    <%= link_to project_data[:project].name, project_path(project_data[:project]) %>
+                  </td>
+                  <% project_data[:monthly_actuals].each do |hours| %>
+                    <td class="px-4 py-3 text-center text-sm text-slate-700">
+                      <% if hours > 0 %>
+                        <%= hours %>h
+                      <% else %>
+                        <span class="text-slate-300">-</span>
+                      <% end %>
+                    </td>
+                  <% end %>
+                </tr>
+              <% end %>
+            </tbody>
+            <tfoot class="bg-slate-50">
+              <tr>
+                <td class="px-4 py-3 text-sm font-semibold text-slate-800">合計</td>
+                <% @history_monthly_totals.each do |total| %>
+                  <td class="px-4 py-3 text-center">
+                    <p class="text-sm font-semibold text-slate-800"><%= total %>h</p>
+                  </td>
+                <% end %>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      <% else %>
+        <p class="text-slate-500 text-sm">稼働実績がありません</p>
+      <% end %>
+    </div>
+  <% end %>
 </div>

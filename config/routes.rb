@@ -51,6 +51,7 @@ Rails.application.routes.draw do
     resources :recommendations, only: [ :create, :update ],
               controller: "allocation_recommendations", shallow: true
     member do
+      get :assign
       patch :approve
       patch :reject
     end

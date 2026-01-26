@@ -3,6 +3,7 @@ class AllocationRequest < ApplicationRecord
   belongs_to :project
   belongs_to :target_team, class_name: "Team", optional: true
   belongs_to :target_user, class_name: "User", optional: true
+  belongs_to :assigned_user, class_name: "User", optional: true
 
   has_many :recommendations, class_name: "AllocationRecommendation", dependent: :destroy
   has_many :chat_messages, dependent: :destroy
@@ -49,8 +50,8 @@ class AllocationRequest < ApplicationRecord
   def status_label
     case status
     when "pending" then "承認待ち"
-    when "approved" then "承認済み"
-    when "rejected" then "却下"
+    when "approved" then "アサイン済"
+    when "rejected" then "対応不可"
     end
   end
 
@@ -61,6 +62,12 @@ class AllocationRequest < ApplicationRecord
     when "team" then "チーム指定"
     when "member" then "メンバー指定"
     end
+  end
+
+  # 稼働月の表示用
+  def display_target_month
+    return nil if target_month.blank?
+    Date.strptime(target_month, "%Y-%m").strftime("%Y年%m月")
   end
 
   # 承認判断を記録

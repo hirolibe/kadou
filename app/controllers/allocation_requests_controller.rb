@@ -1,5 +1,5 @@
 class AllocationRequestsController < ApplicationController
-  before_action :set_allocation_request, only: [ :show, :edit, :update, :destroy, :approve, :reject ]
+  before_action :set_allocation_request, only: [ :show, :edit, :update, :destroy, :assign, :approve, :reject ]
   before_action :authorize_access, only: [ :index ]
 
   def index
@@ -76,6 +76,39 @@ class AllocationRequestsController < ApplicationController
     redirect_to allocation_requests_path, notice: "アサイン申請を削除しました"
   end
 
+  def assign
+    authorize! :assign, @allocation_request
+
+    unless @allocation_request.pending?
+      redirect_to @allocation_request, alert: "この申請は既に処理済みです"
+      return
+    end
+
+    @team = current_user.team
+    return redirect_to @allocation_request, alert: "チームが設定されていません" unless @team
+
+    @target_month = @allocation_request.target_month || Date.today.strftime("%Y-%m")
+    @members = @team.users.where.not(id: current_user.id).includes(:work_plans).order(:name)
+
+    # メンバーごとの稼働データを準備
+    @member_data = @members.map do |member|
+      plans = member.work_plans.where(year_month: @target_month)
+      total_planned = plans.sum(:planned_hours)
+      available = 160 - total_planned
+
+      # 既存の同プロジェクト計画
+      existing_plan = plans.find { |p| p.project_id == @allocation_request.project_id }
+
+      {
+        member: member,
+        total_planned: total_planned,
+        available: available,
+        existing_hours: existing_plan&.planned_hours || 0,
+        plans: plans.includes(:project)
+      }
+    end
+  end
+
   def approve
     authorize! :approve, @allocation_request
 
@@ -84,13 +117,35 @@ class AllocationRequestsController < ApplicationController
       return
     end
 
+    assigned_user_id = params[:assigned_user_id]
+    if assigned_user_id.blank?
+      redirect_to @allocation_request, alert: "アサインするメンバーを選択してください"
+      return
+    end
+
+    assigned_user = User.find(assigned_user_id)
+
+    # アサインしたユーザーを記録
+    @allocation_request.update!(assigned_user: assigned_user)
+
+    # 稼働計画を作成
+    if @allocation_request.target_month.present?
+      work_plan = WorkPlan.find_or_initialize_by(
+        user_id: assigned_user.id,
+        project_id: @allocation_request.project_id,
+        year_month: @allocation_request.target_month
+      )
+      work_plan.planned_hours = (work_plan.planned_hours || 0) + @allocation_request.required_hours
+      work_plan.save!
+    end
+
     @allocation_request.record_decision!(current_user, :approved)
 
     if @allocation_request.approved?
       SlackNotifier.request_approved(@allocation_request)
     end
 
-    redirect_to allocation_requests_path(view: "approvals"), notice: "申請を承認しました"
+    redirect_to user_path(assigned_user), notice: "#{assigned_user.name}さんをアサインしました"
   end
 
   def reject
@@ -107,7 +162,7 @@ class AllocationRequestsController < ApplicationController
       SlackNotifier.request_rejected(@allocation_request)
     end
 
-    redirect_to allocation_requests_path(view: "approvals"), notice: "却下しました"
+    redirect_to allocation_requests_path(view: "approvals"), notice: "対応不可にしました"
   end
 
   private
@@ -119,7 +174,7 @@ class AllocationRequestsController < ApplicationController
   def allocation_request_params
     params.require(:allocation_request).permit(
       :project_id, :request_type, :target_team_id, :target_user_id,
-      :required_hours, :notes, :start_date, :end_date
+      :required_hours, :notes, :target_month
     )
   end
 
@@ -170,13 +225,11 @@ class AllocationRequestsController < ApplicationController
   def processed_requests_for_approval
     return AllocationRequest.none unless current_user.team_leader?
 
-    team_member_ids = current_user.team&.users&.pluck(:id) || []
+    # 自分が判断済みの申請を表示
+    decided_request_ids = current_user.approval_decisions.pluck(:allocation_request_id)
 
-    AllocationRequest.where(status: [ :approved, :rejected ]).where(
-      "target_team_id = ? OR target_user_id IN (?) OR request_type = ?",
-      current_user.team_id,
-      team_member_ids,
-      AllocationRequest.request_types[:open]
-    ).order(updated_at: :desc)
+    AllocationRequest.where(id: decided_request_ids)
+                     .includes(:requester, :project, :target_user, :target_team, :approval_decisions)
+                     .order(updated_at: :desc)
   end
 end

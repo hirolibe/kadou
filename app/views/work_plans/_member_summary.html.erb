@@ -2,7 +2,7 @@
   <p class="text-sm text-slate-800">
     稼働：<span class="font-bold"><%= total_hours %>h</span>
   </p>
-  <p class="text-sm text-slate-500">
+  <p class="text-sm <%= available < 0 ? 'text-red-600' : 'text-slate-500' %>">
     空き：<span class="font-bold"><%= available %>h</span>
   </p>
 </td>

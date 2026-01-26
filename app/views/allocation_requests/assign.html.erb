@@ -1,0 +1,121 @@
+<% content_for :page_title, "アサイン承認" %>
+
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <%= link_to allocation_request_path(@allocation_request), class: "text-sm text-slate-500 hover:text-slate-700" do %>
+      &larr; 申請詳細に戻る
+    <% end %>
+  </div>
+
+  <!-- 申請概要 -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <h2 class="text-xl font-bold text-slate-800 mb-4">アサイン申請内容</h2>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div>
+        <p class="text-sm text-slate-500">プロジェクト</p>
+        <p class="font-medium text-slate-800"><%= @allocation_request.project.name %></p>
+      </div>
+      <div>
+        <p class="text-sm text-slate-500">稼働月</p>
+        <p class="font-medium text-slate-800"><%= @allocation_request.display_target_month || '未設定' %></p>
+      </div>
+      <div>
+        <p class="text-sm text-slate-500">必要時間</p>
+        <p class="font-medium text-blue-600 text-lg"><%= @allocation_request.required_hours %>時間</p>
+      </div>
+      <div>
+        <p class="text-sm text-slate-500">申請者</p>
+        <p class="font-medium text-slate-800"><%= @allocation_request.requester.name %></p>
+      </div>
+    </div>
+    <% if @allocation_request.notes.present? %>
+      <div class="mt-4 pt-4 border-t border-slate-200">
+        <p class="text-sm text-slate-500 mb-1">備考</p>
+        <p class="text-slate-800 text-sm whitespace-pre-wrap"><%= @allocation_request.notes %></p>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- メンバー選択 -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <h3 class="text-lg font-semibold text-slate-800 mb-4">
+      <%= @team.name %> メンバーの稼働状況
+      <span class="text-sm font-normal text-slate-500 ml-2">
+        (<%= Date.strptime(@target_month, '%Y-%m').strftime('%Y年%m月') %>)
+      </span>
+    </h3>
+
+    <% if @member_data.any? %>
+      <div class="space-y-4">
+        <% @member_data.each do |data| %>
+          <% member = data[:member] %>
+          <div class="border border-slate-200 rounded-lg overflow-hidden">
+            <div class="bg-slate-50 px-4 py-3 flex items-center justify-between">
+              <div class="flex items-center">
+                <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center mr-3">
+                  <span class="text-blue-600 font-medium"><%= member.name&.first || member.email.first.upcase %></span>
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800"><%= member.name.presence || member.email %></p>
+                  <p class="text-sm text-slate-500">
+                    計画: <%= data[:total_planned] %>h /
+                    <span class="<%= data[:available] < 0 ? 'text-red-600 font-semibold' : data[:available] >= @allocation_request.required_hours ? 'text-green-600' : 'text-amber-600' %>">
+                      空き: <%= data[:available] %>h
+                    </span>
+                  </p>
+                </div>
+              </div>
+              <%= form_with url: approve_allocation_request_path(@allocation_request), method: :patch, class: "flex items-center gap-2" do |f| %>
+                <%= f.hidden_field :assigned_user_id, value: member.id %>
+                <% if data[:available] >= @allocation_request.required_hours %>
+                  <%= f.submit 'アサイン', class: 'px-4 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 cursor-pointer' %>
+                <% else %>
+                  <%= f.submit 'アサイン', class: 'px-4 py-2 bg-amber-500 text-white font-medium rounded-lg hover:bg-amber-600 cursor-pointer', data: { turbo_confirm: "空き時間(#{data[:available]}h)が必要時間(#{@allocation_request.required_hours}h)より少ないですが、アサインしますか？" } %>
+                <% end %>
+              <% end %>
+            </div>
+
+            <% if data[:plans].any? %>
+              <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200">
+                  <thead class="bg-slate-50">
+                    <tr>
+                      <th class="px-4 py-2 text-left text-xs font-medium text-slate-500 uppercase">プロジェクト</th>
+                      <th class="px-4 py-2 text-right text-xs font-medium text-slate-500 uppercase">計画時間</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200">
+                    <% data[:plans].each do |plan| %>
+                      <tr class="<%= plan.project_id == @allocation_request.project_id ? 'bg-blue-50' : '' %>">
+                        <td class="px-4 py-2 text-sm text-slate-900">
+                          <%= plan.project.name %>
+                          <% if plan.project_id == @allocation_request.project_id %>
+                            <span class="text-xs text-blue-600 ml-1">(申請対象)</span>
+                          <% end %>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-slate-900 text-right"><%= plan.planned_hours %>h</td>
+                      </tr>
+                    <% end %>
+                  </tbody>
+                </table>
+              </div>
+            <% else %>
+              <div class="px-4 py-3 text-sm text-slate-500">
+                この月の稼働計画はありません
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-slate-500">チームメンバーがいません</p>
+    <% end %>
+  </div>
+
+  <!-- 対応不可ボタン -->
+  <div class="flex justify-center">
+    <%= button_to reject_allocation_request_path(@allocation_request), method: :patch, class: "px-4 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700" do %>
+      対応不可
+    <% end %>
+  </div>
+</div>
