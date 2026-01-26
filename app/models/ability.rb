@@ -26,7 +26,7 @@ class Ability
     end
 
     # アサイン申請の編集・削除（自分が作成した承認待ちの申請のみ）
-    can [:update, :destroy], AllocationRequest do |request|
+    can [ :update, :destroy ], AllocationRequest do |request|
       request.requester_id == user.id && request.pending?
     end
 
