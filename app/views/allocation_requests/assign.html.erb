@@ -86,13 +86,8 @@
                   </thead>
                   <tbody class="divide-y divide-slate-200">
                     <% data[:plans].each do |plan| %>
-                      <tr class="<%= plan.project_id == @allocation_request.project_id ? 'bg-blue-50' : '' %>">
-                        <td class="px-4 py-2 text-sm text-slate-900">
-                          <%= plan.project.name %>
-                          <% if plan.project_id == @allocation_request.project_id %>
-                            <span class="text-xs text-blue-600 ml-1">(申請対象)</span>
-                          <% end %>
-                        </td>
+                      <tr>
+                        <td class="px-4 py-2 text-sm text-slate-900"><%= plan.project.name %></td>
                         <td class="px-4 py-2 text-sm text-slate-900 text-right"><%= plan.planned_hours %>h</td>
                       </tr>
                     <% end %>
